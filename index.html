@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<!--
+  JAIVESH TUTOR APP  (offline, single file, no internet needed)
+  ==========================================================
+  HOW TO ADD A NEW CHAPTER
+  1. Scroll down to the block marked  "=== CHAPTER DATA START ===".
+  2. Copy one whole chapter object { id: ..., ... } and paste it at the end of the
+     APP_DATA.chapters list (put a comma after the previous one).
+  3. Change: id (unique, e.g. "sci-ch5"), subject ("Science", "Maths", "English" ...),
+     title, color, and fill these lists (any list can be empty []):
+       learn : [{pic, title, text}]      pic = a name from PICS below, or leave "" and give emoji:"..."
+       quiz  : [{type:"mcq"|"fill", q, options:[correct first, wrong...], answer:0, explain}]
+               (options are shuffled on screen; keep the correct one FIRST and answer:0)
+       spell : [{word, hint}]
+       odd   : [{items:[a,b,c], odd:<index of odd item>, reasons:[correct first, wrong...], answer:0}]
+       oral  : [{q, a}]   (Papa mode)
+       songs : [{tune, lines:[...]}]
+  4. New pictures: add an SVG string to PICS (viewBox 0 0 200 200) and use its name.
+  5. Save the file and open it again. Progress (stars) is kept in this browser.
+-->
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Jaivesh Tutor</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#fff8ef;color:#1f2a44;-webkit-user-select:none;user-select:none}
+#top{background:#e8590c;color:#fff;padding:10px 12px;position:relative;min-height:52px}
+#top h1{margin:0;font-size:20px;line-height:32px;padding-left:52px;padding-right:80px}
+#back{position:absolute;left:8px;top:9px;width:40px;height:34px;border:0;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font-size:22px}
+#stars{position:absolute;right:10px;top:13px;font-size:18px;font-weight:bold}
+#main{padding:12px;max-width:640px;margin:0 auto}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px 14px;margin:0 0 12px 0;font-size:20px;font-weight:bold;color:#fff;background:#1c7ed6;text-align:left}
+.btn.big{font-size:22px;padding:20px}
+.btn small{display:block;font-size:14px;font-weight:normal;opacity:.9;margin-top:3px}
+.tabs{margin:0 0 12px 0;white-space:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab{display:inline-block;border:2px solid #e8590c;background:#fff;color:#e8590c;border-radius:20px;padding:8px 16px;margin-right:8px;font-size:17px;font-weight:bold}
+.tab.on{background:#e8590c;color:#fff}
+.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.pic{text-align:center}.pic svg{width:220px;height:220px;max-width:100%}
+.emoji{font-size:90px;text-align:center}
+.title{font-size:24px;font-weight:bold;margin:6px 0}
+.text{font-size:21px;line-height:1.4;color:#0b5f1c;font-weight:bold}
+.q{font-size:22px;line-height:1.35;font-weight:bold;margin-bottom:12px}
+.opt{display:block;width:100%;border:3px solid #339af0;background:#e7f5ff;color:#1f2a44;border-radius:14px;padding:14px;margin:0 0 10px 0;font-size:19px;text-align:left;font-weight:bold}
+.opt.right{background:#d3f9d8;border-color:#2b8a3e}.opt.wrong{background:#ffe3e3;border-color:#c92a2a}
+.fb{font-size:20px;font-weight:bold;padding:10px;border-radius:12px;margin:8px 0}
+.fb.ok{background:#d3f9d8;color:#2b8a3e}.fb.no{background:#fff3bf;color:#a61e4d}
+.row{overflow:hidden;margin-top:6px}.half{float:left;width:48%;margin-right:4%}.half:last-child{margin-right:0}
+.prog{height:14px;background:#ffe8cc;border-radius:7px;overflow:hidden;margin-bottom:10px}.prog div{height:14px;background:#fab005}
+.tile{display:inline-block;min-width:46px;height:52px;line-height:52px;margin:4px;border-radius:10px;background:#ffd43b;font-size:26px;font-weight:bold;text-align:center;border:0;color:#1f2a44;padding:0 8px}
+.tile.used{visibility:hidden}
+.slot{min-height:60px;border:3px dashed #adb5bd;border-radius:12px;padding:4px;margin:10px 0;font-size:30px;letter-spacing:3px;text-align:center;line-height:52px;font-weight:bold}
+.item{display:inline-block;width:30%;margin:1.5%;padding:16px 4px;border-radius:14px;border:3px solid #7048e8;background:#f3f0ff;font-size:19px;font-weight:bold;text-align:center;vertical-align:top}
+.item.right{background:#d3f9d8;border-color:#2b8a3e}.item.wrong{background:#ffe3e3;border-color:#c92a2a}
+.song{font-size:23px;line-height:1.6;font-weight:bold;color:#7048e8}
+.small{font-size:15px;color:#495057}
+.ans{display:none;font-size:19px;color:#0b5f1c;font-weight:bold;margin:8px 0}
+.mini{display:inline-block;border:0;border-radius:10px;padding:10px 14px;margin:4px 6px 0 0;font-size:17px;font-weight:bold;color:#fff}
+.center{text-align:center}
+.bigstar{font-size:70px;text-align:center}
+</style></head><body>
+<div id="top"><button id="back" onclick="goBack()">&#8592;</button><h1 id="ttl">Jaivesh Tutor</h1><div id="stars"></div></div>
+<div id="main"></div>
+<script>
+/* === PICTURES (SVG, viewBox 0 0 200 200) === */
+var PICS = {
+"sun": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><line x1=\"147.0\" y1=\"95.0\" x2=\"167.2\" y2=\"95.0\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"140.7\" y1=\"118.5\" x2=\"158.2\" y2=\"128.6\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"123.5\" y1=\"135.7\" x2=\"133.6\" y2=\"153.2\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"100.0\" y1=\"142.0\" x2=\"100.0\" y2=\"162.2\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"76.5\" y1=\"135.7\" x2=\"66.4\" y2=\"153.2\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"59.3\" y1=\"118.5\" x2=\"41.8\" y2=\"128.6\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"53.0\" y1=\"95.0\" x2=\"32.8\" y2=\"95.0\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"59.3\" y1=\"71.5\" x2=\"41.8\" y2=\"61.4\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"76.5\" y1=\"54.3\" x2=\"66.4\" y2=\"36.8\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"100.0\" y1=\"48.0\" x2=\"100.0\" y2=\"27.8\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"123.5\" y1=\"54.3\" x2=\"133.6\" y2=\"36.8\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><line x1=\"140.7\" y1=\"71.5\" x2=\"158.2\" y2=\"61.4\" stroke=\"#fab005\" stroke-width=\"5.2\" stroke-linecap=\"round\"/><circle cx=\"100\" cy=\"95\" r=\"42\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">Sun</text></svg>",
+"sources": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><line x1=\"75.0\" y1=\"55.0\" x2=\"82.0\" y2=\"55.0\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"71.7\" y1=\"67.5\" x2=\"77.7\" y2=\"71.0\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"62.5\" y1=\"76.7\" x2=\"66.0\" y2=\"82.7\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"50.0\" y1=\"80.0\" x2=\"50.0\" y2=\"87.0\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"37.5\" y1=\"76.7\" x2=\"34.0\" y2=\"82.7\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"28.3\" y1=\"67.5\" x2=\"22.3\" y2=\"71.0\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"25.0\" y1=\"55.0\" x2=\"18.0\" y2=\"55.0\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"28.3\" y1=\"42.5\" x2=\"22.3\" y2=\"39.0\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"37.5\" y1=\"33.3\" x2=\"34.0\" y2=\"27.3\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"50.0\" y1=\"30.0\" x2=\"50.0\" y2=\"23.0\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"62.5\" y1=\"33.3\" x2=\"66.0\" y2=\"27.3\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><line x1=\"71.7\" y1=\"42.5\" x2=\"77.7\" y2=\"39.0\" stroke=\"#fab005\" stroke-width=\"2.5\" stroke-linecap=\"round\"/><circle cx=\"50\" cy=\"55\" r=\"20\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><polygon points=\"105.0,34.0 109.2,44.2 120.2,45.1 111.8,52.2 114.4,62.9 105.0,57.2 95.6,62.9 98.2,52.2 89.8,45.1 100.8,44.2\" fill=\"#fab005\" stroke=\"#e67700\" stroke-width=\"1.5\"/><polygon points=\"160,25 145,60 158,60 148,90 175,50 162,50 172,25\" fill=\"#fcc419\" stroke=\"#e67700\" stroke-width=\"2\"/><text x=\"100\" y=\"100\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#2b8a3e\" text-anchor=\"middle\">Natural</text><circle cx=\"45\" cy=\"132.0\" r=\"17.6\" fill=\"#fff3bf\" stroke=\"#f08c00\" stroke-width=\"3\"/><rect x=\"37.0\" y=\"148.0\" width=\"16.0\" height=\"12.8\" fill=\"#adb5bd\" stroke=\"#495057\" stroke-width=\"2\"/><path d=\"M40.2 141.6 L45 128.8 L49.8 141.6\" fill=\"none\" stroke=\"#e67700\" stroke-width=\"2\"/><rect x=\"92.0\" y=\"142.0\" width=\"16.0\" height=\"40.0\" fill=\"#fff\" stroke=\"#868e96\" stroke-width=\"2\"/><path d=\"M100 119.6 Q108.0 132.4 100 140.4 Q92.0 132.4 100 119.6Z\" fill=\"#ff922b\"/><path d=\"M100 126.0 Q104.0 134.0 100 138.8 Q96.0 134.0 100 126.0Z\" fill=\"#ffe066\"/><rect x=\"130\" y=\"139.6\" width=\"27.0\" height=\"10.799999999999999\" rx=\"4\" fill=\"#1c7ed6\"/><polygon points=\"157.0,139.6 166.0,136.0 166.0,154.0 157.0,150.4\" fill=\"#1864ab\"/><text x=\"100\" y=\"195\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1c7ed6\" text-anchor=\"middle\">Man-made</text></svg>",
+"luminous": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><polygon points=\"58.0,73.6 122.0,52.0 122.0,108.0 58.0,86.4\" fill=\"#fff3bf\" opacity=\"0.9\"/><rect x=\"10\" y=\"72.8\" width=\"36.0\" height=\"14.4\" rx=\"4\" fill=\"#1c7ed6\"/><polygon points=\"46.0,72.8 58.0,68.0 58.0,92.0 46.0,87.2\" fill=\"#1864ab\"/><text x=\"55\" y=\"125\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#2b8a3e\" text-anchor=\"middle\">Luminous</text><rect x=\"120\" y=\"45\" width=\"60\" height=\"75\" rx=\"4\" fill=\"#ff8787\" stroke=\"#c92a2a\" stroke-width=\"3\"/><line x1=\"130\" y1=\"60\" x2=\"170\" y2=\"60\" stroke=\"#fff\" stroke-width=\"3\"/><text x=\"150\" y=\"145\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#c92a2a\" text-anchor=\"middle\">Non-luminous</text></svg>",
+"moon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><circle cx=\"30\" cy=\"50\" r=\"22\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><circle cx=\"150\" cy=\"100\" r=\"35\" fill=\"#e9ecef\" stroke=\"#868e96\" stroke-width=\"2\"/><circle cx=\"139.5\" cy=\"93.0\" r=\"5.25\" fill=\"#ced4da\"/><circle cx=\"160.5\" cy=\"110.5\" r=\"4.2\" fill=\"#ced4da\"/><line x1=\"55\" y1=\"60\" x2=\"100.0\" y2=\"82.9\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"110,88 96.0,87.7 101.5,76.9\" fill=\"#e8590c\"/><line x1=\"140\" y1=\"140\" x2=\"89.7\" y2=\"169.4\" stroke=\"#fab005\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"80,175 87.8,163.4 94.0,173.9\" fill=\"#fab005\"/><text x=\"60\" y=\"195\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">reflects sunlight</text></svg>",
+"see": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><line x1=\"57.0\" y1=\"35.0\" x2=\"65.2\" y2=\"35.0\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"53.4\" y1=\"48.5\" x2=\"60.5\" y2=\"52.6\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"43.5\" y1=\"58.4\" x2=\"47.6\" y2=\"65.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"30.0\" y1=\"62.0\" x2=\"30.0\" y2=\"70.2\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"16.5\" y1=\"58.4\" x2=\"12.4\" y2=\"65.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"6.6\" y1=\"48.5\" x2=\"-0.5\" y2=\"52.6\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"3.0\" y1=\"35.0\" x2=\"-5.2\" y2=\"35.0\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"6.6\" y1=\"21.5\" x2=\"-0.5\" y2=\"17.4\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"16.5\" y1=\"11.6\" x2=\"12.4\" y2=\"4.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"30.0\" y1=\"8.0\" x2=\"30.0\" y2=\"-0.2\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"43.5\" y1=\"11.6\" x2=\"47.6\" y2=\"4.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"53.4\" y1=\"21.5\" x2=\"60.5\" y2=\"17.4\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><circle cx=\"30\" cy=\"35\" r=\"22\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><line x1=\"50\" y1=\"55\" x2=\"87.5\" y2=\"96.7\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"95,105 82.0,99.7 91.1,91.6\" fill=\"#e8590c\"/><circle cx=\"110\" cy=\"115\" r=\"20\" fill=\"#f03e3e\" stroke=\"#a61e4d\" stroke-width=\"2\"/><path d=\"M90 115 Q110 125.0 130 115\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><line x1=\"130\" y1=\"115\" x2=\"157.1\" y2=\"87.9\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"165,80 160.4,93.2 151.8,84.6\" fill=\"#e8590c\"/><ellipse cx=\"170\" cy=\"60\" rx=\"21.0\" ry=\"11.899999999999999\" fill=\"#fff\" stroke=\"#1f2a44\" stroke-width=\"3\"/><circle cx=\"170\" cy=\"60\" r=\"7.699999999999999\" fill=\"#845ef7\"/><circle cx=\"170\" cy=\"60\" r=\"3.5\" fill=\"#1f2a44\"/><text x=\"100\" y=\"175\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">falls - bounces off -</text><text x=\"100\" y=\"193\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">enters our eyes</text></svg>",
+"dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"20\" y=\"20\" width=\"160\" height=\"140\" rx=\"8\" fill=\"#212529\"/><text x=\"100\" y=\"95\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"40\" font-weight=\"bold\" fill=\"#868e96\" text-anchor=\"middle\">?</text><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">No light = darkness</text></svg>",
+"panes": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"15\" y=\"40\" width=\"50\" height=\"100\" fill=\"#d0ebff\" stroke=\"#1c7ed6\" stroke-width=\"3\"/><text x=\"40\" y=\"95\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"18\" font-weight=\"bold\" fill=\"#1c7ed6\" text-anchor=\"middle\">:)</text><rect x=\"75\" y=\"40\" width=\"50\" height=\"100\" fill=\"#f1f3f5\" stroke=\"#868e96\" stroke-width=\"3\"/><text x=\"100\" y=\"95\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"18\" font-weight=\"bold\" fill=\"#ced4da\" text-anchor=\"middle\">:)</text><rect x=\"135\" y=\"40\" width=\"50\" height=\"100\" fill=\"#a0522d\" stroke=\"#5c2e0e\" stroke-width=\"3\"/><circle cx=\"175\" cy=\"92\" r=\"4\" fill=\"#ffd43b\"/><text x=\"40\" y=\"165\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">clear</text><text x=\"40\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">glass</text><text x=\"100\" y=\"165\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">butter</text><text x=\"100\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">paper</text><text x=\"160\" y=\"165\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">wooden</text><text x=\"160\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">door</text></svg>",
+"bag": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"50\" y=\"50\" width=\"100\" height=\"110\" rx=\"18\" fill=\"#7048e8\" stroke=\"#432a9e\" stroke-width=\"3\"/><path d=\"M75 50 Q100 15 125 50\" fill=\"none\" stroke=\"#432a9e\" stroke-width=\"6\"/><line x1=\"60\" y1=\"80\" x2=\"140\" y2=\"80\" stroke=\"#ffd43b\" stroke-width=\"4\"/><text x=\"100\" y=\"125\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"36\" font-weight=\"bold\" fill=\"#fff\" text-anchor=\"middle\">?</text><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">opaque</text></svg>",
+"rotation": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><circle cx=\"100\" cy=\"95\" r=\"50\" fill=\"#4dabf7\" stroke=\"#1864ab\" stroke-width=\"3\"/><path d=\"M70.0 80.0 q15.0 -20.0 30.0 -5.0 q5.0 20.0 -10.0 25.0 q-15.0 5.0 -20.0 -20.0Z\" fill=\"#51cf66\"/><path d=\"M105.0 105.0 q20.0 -10.0 25.0 10.0 q-5.0 20.0 -20.0 15.0Z\" fill=\"#51cf66\"/><line x1=\"80\" y1=\"30\" x2=\"120\" y2=\"160\" stroke=\"#1f2a44\" stroke-width=\"3\"/><path d=\"M45 70 Q100 20 155 70\" fill=\"none\" stroke=\"#e8590c\" stroke-width=\"5\"/><polygon points=\"155,70 140,66 150,55\" fill=\"#e8590c\"/><text x=\"100\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">spins: 24 hours</text></svg>",
+"revolution": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><ellipse cx=\"100\" cy=\"95\" rx=\"85\" ry=\"55\" fill=\"none\" stroke=\"#868e96\" stroke-width=\"2\" stroke-dasharray=\"6 5\"/><line x1=\"127.0\" y1=\"95.0\" x2=\"135.2\" y2=\"95.0\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"123.4\" y1=\"108.5\" x2=\"130.5\" y2=\"112.6\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"113.5\" y1=\"118.4\" x2=\"117.6\" y2=\"125.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"100.0\" y1=\"122.0\" x2=\"100.0\" y2=\"130.2\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"86.5\" y1=\"118.4\" x2=\"82.4\" y2=\"125.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"76.6\" y1=\"108.5\" x2=\"69.5\" y2=\"112.6\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"73.0\" y1=\"95.0\" x2=\"64.8\" y2=\"95.0\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"76.6\" y1=\"81.5\" x2=\"69.5\" y2=\"77.4\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"86.5\" y1=\"71.6\" x2=\"82.4\" y2=\"64.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"100.0\" y1=\"68.0\" x2=\"100.0\" y2=\"59.8\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"113.5\" y1=\"71.6\" x2=\"117.6\" y2=\"64.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"123.4\" y1=\"81.5\" x2=\"130.5\" y2=\"77.4\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><circle cx=\"100\" cy=\"95\" r=\"22\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><circle cx=\"180\" cy=\"100\" r=\"14\" fill=\"#4dabf7\" stroke=\"#1864ab\" stroke-width=\"3\"/><path d=\"M171.6 95.8 q4.2 -5.6000000000000005 8.4 -1.4000000000000001 q1.4000000000000001 5.6000000000000005 -2.8000000000000003 7.0 q-4.2 1.4000000000000001 -5.6000000000000005 -5.6000000000000005Z\" fill=\"#51cf66\"/><path d=\"M181.4 102.8 q5.6000000000000005 -2.8000000000000003 7.0 2.8000000000000003 q-1.4000000000000001 5.6000000000000005 -5.6000000000000005 4.2Z\" fill=\"#51cf66\"/><line x1=\"170\" y1=\"140\" x2=\"150.6\" y2=\"146.5\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"140,150 150.0,140.2 153.9,151.8\" fill=\"#e8590c\"/><text x=\"100\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">around the Sun: 365 days</text></svg>",
+"sunpath": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><path d=\"M20 150 Q100 -10 180 150\" fill=\"none\" stroke=\"#fab005\" stroke-width=\"3\" stroke-dasharray=\"6 5\"/><circle cx=\"28\" cy=\"135\" r=\"13\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><line x1=\"121.0\" y1=\"40.0\" x2=\"125.6\" y2=\"40.0\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"118.2\" y1=\"50.5\" x2=\"122.2\" y2=\"52.8\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"110.5\" y1=\"58.2\" x2=\"112.8\" y2=\"62.2\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"100.0\" y1=\"61.0\" x2=\"100.0\" y2=\"65.6\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"89.5\" y1=\"58.2\" x2=\"87.2\" y2=\"62.2\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"81.8\" y1=\"50.5\" x2=\"77.8\" y2=\"52.8\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"79.0\" y1=\"40.0\" x2=\"74.4\" y2=\"40.0\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"81.8\" y1=\"29.5\" x2=\"77.8\" y2=\"27.2\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"89.5\" y1=\"21.8\" x2=\"87.2\" y2=\"17.8\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"100.0\" y1=\"19.0\" x2=\"100.0\" y2=\"14.4\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"110.5\" y1=\"21.8\" x2=\"112.8\" y2=\"17.8\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><line x1=\"118.2\" y1=\"29.5\" x2=\"122.2\" y2=\"27.2\" stroke=\"#fab005\" stroke-width=\"2.0\" stroke-linecap=\"round\"/><circle cx=\"100\" cy=\"40\" r=\"16\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><circle cx=\"172\" cy=\"135\" r=\"13\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><rect x=\"0\" y=\"150\" width=\"200\" height=\"50\" fill=\"#69db7c\"/><text x=\"28\" y=\"178\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">East</text><text x=\"100\" y=\"178\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">noon</text><text x=\"172\" y=\"178\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">West</text></svg>",
+"daynight": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><line x1=\"59.0\" y1=\"95.0\" x2=\"68.4\" y2=\"95.0\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"55.1\" y1=\"109.5\" x2=\"63.3\" y2=\"114.2\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"44.5\" y1=\"120.1\" x2=\"49.2\" y2=\"128.3\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"30.0\" y1=\"124.0\" x2=\"30.0\" y2=\"133.4\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"15.5\" y1=\"120.1\" x2=\"10.8\" y2=\"128.3\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"4.9\" y1=\"109.5\" x2=\"-3.3\" y2=\"114.2\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"1.0\" y1=\"95.0\" x2=\"-8.4\" y2=\"95.0\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"4.9\" y1=\"80.5\" x2=\"-3.3\" y2=\"75.8\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"15.5\" y1=\"69.9\" x2=\"10.8\" y2=\"61.7\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"30.0\" y1=\"66.0\" x2=\"30.0\" y2=\"56.6\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"44.5\" y1=\"69.9\" x2=\"49.2\" y2=\"61.7\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><line x1=\"55.1\" y1=\"80.5\" x2=\"63.3\" y2=\"75.8\" stroke=\"#fab005\" stroke-width=\"3.0\" stroke-linecap=\"round\"/><circle cx=\"30\" cy=\"95\" r=\"24\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><circle cx=\"140\" cy=\"95\" r=\"50\" fill=\"#1c3d6e\"/><path d=\"M140 45 A50 50 0 0 0 140 145Z\" fill=\"#74c0fc\"/><text x=\"118\" y=\"100\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">Day</text><text x=\"165\" y=\"100\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#fff\" text-anchor=\"middle\">Night</text><text x=\"100\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">facing the Sun = day</text></svg>",
+"venn": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><circle cx=\"75\" cy=\"95\" r=\"55\" fill=\"#ffe066\" opacity=\"0.8\"/><circle cx=\"125\" cy=\"95\" r=\"55\" fill=\"#4c6ef5\" opacity=\"0.6\"/><text x=\"55\" y=\"95\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">Day</text><text x=\"148\" y=\"95\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#fff\" text-anchor=\"middle\">Night</text><text x=\"100\" y=\"90\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">both</text><text x=\"100\" y=\"104\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">rotation</text><text x=\"100\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">Both: rotation of Earth</text></svg>",
+"lighthouse": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"0\" y=\"150\" width=\"200\" height=\"50\" fill=\"#339af0\"/><polygon points=\"40,150 55,60 85,60 100,150\" fill=\"#fff\" stroke=\"#c92a2a\" stroke-width=\"3\"/><rect x=\"52\" y=\"85\" width=\"36\" height=\"14\" fill=\"#fa5252\"/><rect x=\"47\" y=\"115\" width=\"46\" height=\"14\" fill=\"#fa5252\"/><rect x=\"58\" y=\"40\" width=\"24\" height=\"20\" fill=\"#ffe066\" stroke=\"#c92a2a\" stroke-width=\"2\"/><polygon points=\"82,45 190,20 190,75\" fill=\"#fff3bf\" opacity=\"0.9\"/><polygon points=\"140,150 190,150 180,165 148,165\" fill=\"#868e96\"/><polygon points=\"160,150 160,120 180,148\" fill=\"#fff\" stroke=\"#495057\"/><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#fff\" text-anchor=\"middle\">helps sailors at night</text></svg>",
+"car": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"0\" y=\"0\" width=\"200\" height=\"200\" fill=\"#212529\"/><polygon points=\"120,100 200,70 200,140\" fill=\"#fff3bf\" opacity=\"0.85\"/><rect x=\"20\" y=\"95\" width=\"105\" height=\"35\" rx=\"8\" fill=\"#f03e3e\"/><path d=\"M40 95 L55 70 L95 70 L110 95Z\" fill=\"#ff8787\"/><circle cx=\"45\" cy=\"132\" r=\"12\" fill=\"#343a40\" stroke=\"#adb5bd\" stroke-width=\"3\"/><circle cx=\"100\" cy=\"132\" r=\"12\" fill=\"#343a40\" stroke=\"#adb5bd\" stroke-width=\"3\"/><circle cx=\"122\" cy=\"105\" r=\"6\" fill=\"#ffe066\"/><text x=\"100\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#fff\" text-anchor=\"middle\">headlights</text></svg>",
+"plant": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><line x1=\"67.0\" y1=\"40.0\" x2=\"75.2\" y2=\"40.0\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"63.4\" y1=\"53.5\" x2=\"70.5\" y2=\"57.6\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"53.5\" y1=\"63.4\" x2=\"57.6\" y2=\"70.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"40.0\" y1=\"67.0\" x2=\"40.0\" y2=\"75.2\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"26.5\" y1=\"63.4\" x2=\"22.4\" y2=\"70.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"16.6\" y1=\"53.5\" x2=\"9.5\" y2=\"57.6\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"13.0\" y1=\"40.0\" x2=\"4.8\" y2=\"40.0\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"16.6\" y1=\"26.5\" x2=\"9.5\" y2=\"22.4\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"26.5\" y1=\"16.6\" x2=\"22.4\" y2=\"9.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"40.0\" y1=\"13.0\" x2=\"40.0\" y2=\"4.8\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"53.5\" y1=\"16.6\" x2=\"57.6\" y2=\"9.5\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><line x1=\"63.4\" y1=\"26.5\" x2=\"70.5\" y2=\"22.4\" stroke=\"#fab005\" stroke-width=\"2.8\" stroke-linecap=\"round\"/><circle cx=\"40\" cy=\"40\" r=\"22\" fill=\"#ffd43b\" stroke=\"#f08c00\" stroke-width=\"3\"/><line x1=\"60\" y1=\"60\" x2=\"87.1\" y2=\"87.1\" stroke=\"#fab005\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"95,95 81.8,90.4 90.4,81.8\" fill=\"#fab005\"/><rect x=\"80\" y=\"150\" width=\"60\" height=\"40\" fill=\"#d9480f\"/><line x1=\"110\" y1=\"150\" x2=\"110\" y2=\"90\" stroke=\"#2b8a3e\" stroke-width=\"5\"/><ellipse cx=\"92\" cy=\"105\" rx=\"18\" ry=\"9\" fill=\"#51cf66\"/><ellipse cx=\"128\" cy=\"95\" rx=\"18\" ry=\"9\" fill=\"#51cf66\"/><ellipse cx=\"110\" cy=\"82\" rx=\"10\" ry=\"14\" fill=\"#51cf66\"/></svg>",
+"history": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><line x1=\"30\" y1=\"150\" x2=\"30\" y2=\"90\" stroke=\"#8d5524\" stroke-width=\"8\"/><path d=\"M30 60 Q45 80 30 90 Q15 80 30 60Z\" fill=\"#ff922b\"/><rect x=\"91.0\" y=\"111.0\" width=\"18.0\" height=\"45.0\" fill=\"#fff\" stroke=\"#868e96\" stroke-width=\"2\"/><path d=\"M100 85.8 Q109.0 100.2 100 109.2 Q91.0 100.2 100 85.8Z\" fill=\"#ff922b\"/><path d=\"M100 93.0 Q104.5 102.0 100 107.4 Q95.5 102.0 100 93.0Z\" fill=\"#ffe066\"/><circle cx=\"165\" cy=\"111.0\" r=\"19.8\" fill=\"#fff3bf\" stroke=\"#f08c00\" stroke-width=\"3\"/><rect x=\"156.0\" y=\"129.0\" width=\"18.0\" height=\"14.4\" fill=\"#adb5bd\" stroke=\"#495057\" stroke-width=\"2\"/><path d=\"M159.6 121.8 L165 107.4 L170.4 121.8\" fill=\"none\" stroke=\"#e67700\" stroke-width=\"2\"/><text x=\"30\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">fire torch</text><text x=\"100\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">candle</text><text x=\"165\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">bulb</text></svg>",
+"force": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><circle cx=\"45\" cy=\"95\" r=\"14\" fill=\"#ffc9a9\"/><rect x=\"25\" y=\"110\" width=\"40\" height=\"50\" rx=\"8\" fill=\"#4c6ef5\"/><line x1=\"60\" y1=\"120\" x2=\"100\" y2=\"115\" stroke=\"#ffc9a9\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"125\" cy=\"120\" r=\"22\" fill=\"#40c057\" stroke=\"#a61e4d\" stroke-width=\"2\"/><path d=\"M103 120 Q125 131.0 147 120\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><line x1=\"150\" y1=\"120\" x2=\"183.8\" y2=\"120.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"195,120 182.4,126.1 182.4,113.9\" fill=\"#e8590c\"/><text x=\"100\" y=\"50\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"22\" font-weight=\"bold\" fill=\"#e8590c\" text-anchor=\"middle\">PUSH</text><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">push or pull</text></svg>",
+"ball5": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><circle cx=\"100\" cy=\"100\" r=\"26\" fill=\"#f03e3e\" stroke=\"#a61e4d\" stroke-width=\"2\"/><path d=\"M74 100 Q100 113.0 126 100\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><line x1=\"130\" y1=\"100\" x2=\"168.8\" y2=\"100.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"180,100 167.4,106.1 167.4,93.9\" fill=\"#e8590c\"/><line x1=\"70\" y1=\"100\" x2=\"31.2\" y2=\"100.0\" stroke=\"#1c7ed6\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"20,100 32.6,93.9 32.6,106.1\" fill=\"#1c7ed6\"/><line x1=\"100\" y1=\"70\" x2=\"100.0\" y2=\"33.2\" stroke=\"#2b8a3e\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"100,22 106.1,34.6 93.9,34.6\" fill=\"#2b8a3e\"/><text x=\"100\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">start, stop, speed up,</text><text x=\"100\" y=\"196\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">slow down, change direction</text></svg>",
+"lemon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><ellipse cx=\"100\" cy=\"100\" rx=\"34\" ry=\"25\" fill=\"#ffe066\" stroke=\"#f59f00\" stroke-width=\"3\"/><circle cx=\"134\" cy=\"100\" r=\"4\" fill=\"#f59f00\"/><circle cx=\"66\" cy=\"100\" r=\"4\" fill=\"#f59f00\"/><path d=\"M50 70 Q30 100 50 130\" fill=\"none\" stroke=\"#ffc9a9\" stroke-width=\"14\" stroke-linecap=\"round\"/><path d=\"M150 70 Q170 100 150 130\" fill=\"none\" stroke=\"#ffc9a9\" stroke-width=\"14\" stroke-linecap=\"round\"/><path d=\"M100 148.0 Q109.6 161.2 100 168.4 Q90.4 161.2 100 148.0Z\" fill=\"#ffe066\" stroke=\"#1864ab\" stroke-width=\"2\"/><text x=\"100\" y=\"195\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">squeeze</text></svg>",
+"band": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><ellipse cx=\"100\" cy=\"95\" rx=\"80\" ry=\"22\" fill=\"none\" stroke=\"#e64980\" stroke-width=\"8\"/><line x1=\"40\" y1=\"140\" x2=\"21.2\" y2=\"140.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"10,140 22.6,133.9 22.6,146.1\" fill=\"#e8590c\"/><line x1=\"160\" y1=\"140\" x2=\"178.8\" y2=\"140.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"190,140 177.4,146.1 177.4,133.9\" fill=\"#e8590c\"/><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">stretch</text></svg>",
+"foil": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><path d=\"M40 140 L100 70 L160 140\" fill=\"none\" stroke=\"#adb5bd\" stroke-width=\"16\" stroke-linejoin=\"round\"/><path d=\"M40 140 L100 70 L160 140\" fill=\"none\" stroke=\"#dee2e6\" stroke-width=\"6\"/><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">foil: bend</text></svg>",
+"cut": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"20\" y=\"70\" width=\"90\" height=\"70\" fill=\"#fff\" stroke=\"#868e96\" stroke-width=\"2\"/><line x1=\"110\" y1=\"105\" x2=\"65\" y2=\"105\" stroke=\"#868e96\" stroke-dasharray=\"5 4\" stroke-width=\"2\"/><circle cx=\"160\" cy=\"80\" r=\"12\" fill=\"none\" stroke=\"#c92a2a\" stroke-width=\"5\"/><circle cx=\"160\" cy=\"130\" r=\"12\" fill=\"none\" stroke=\"#c92a2a\" stroke-width=\"5\"/><line x1=\"150\" y1=\"88\" x2=\"105\" y2=\"112\" stroke=\"#495057\" stroke-width=\"5\"/><line x1=\"150\" y1=\"122\" x2=\"105\" y2=\"98\" stroke=\"#495057\" stroke-width=\"5\"/><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">paper: cut</text></svg>",
+"squash": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><ellipse cx=\"100\" cy=\"140\" rx=\"60\" ry=\"16\" fill=\"#e8c39e\" stroke=\"#a87b4f\" stroke-width=\"3\"/><rect x=\"65\" y=\"70\" width=\"70\" height=\"40\" rx=\"18\" fill=\"#ffc9a9\"/><line x1=\"100\" y1=\"30\" x2=\"100.0\" y2=\"53.8\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"100,65 93.9,52.4 106.1,52.4\" fill=\"#e8590c\"/><text x=\"100\" y=\"190\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">atta / clay: squash</text></svg>",
+"balloon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><ellipse cx=\"110\" cy=\"80\" rx=\"45\" ry=\"55\" fill=\"#ff6b6b\" stroke=\"#c92a2a\" stroke-width=\"3\"/><path d=\"M110 135 Q105 160 115 185\" fill=\"none\" stroke=\"#495057\" stroke-width=\"2\"/><line x1=\"60\" y1=\"80\" x2=\"33.2\" y2=\"80.0\" stroke=\"#1c7ed6\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"22,80 34.6,73.9 34.6,86.1\" fill=\"#1c7ed6\"/><line x1=\"160\" y1=\"80\" x2=\"183.8\" y2=\"80.0\" stroke=\"#1c7ed6\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"195,80 182.4,86.1 182.4,73.9\" fill=\"#1c7ed6\"/></svg>",
+"pipe": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"20\" y=\"85\" width=\"160\" height=\"28\" rx=\"6\" fill=\"#868e96\" stroke=\"#343a40\" stroke-width=\"3\"/><ellipse cx=\"180\" cy=\"99\" rx=\"6\" ry=\"14\" fill=\"#495057\"/><text x=\"100\" y=\"60\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"16\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">steel pipe</text><text x=\"100\" y=\"160\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#c92a2a\" text-anchor=\"middle\">large force</text><text x=\"100\" y=\"182\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">tool: metal bender</text></svg>",
+"sand_glass": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><path d=\"M10 150 Q45 100 80 150Z\" fill=\"#f4c46e\"/><line x1=\"88\" y1=\"125\" x2=\"108.8\" y2=\"125.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"120,125 107.4,131.1 107.4,118.9\" fill=\"#e8590c\"/><rect x=\"130\" y=\"60\" width=\"55\" height=\"90\" fill=\"#d0ebff\" stroke=\"#1c7ed6\" stroke-width=\"4\"/><line x1=\"157\" y1=\"60\" x2=\"157\" y2=\"150\" stroke=\"#1c7ed6\" stroke-width=\"3\"/><text x=\"45\" y=\"175\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">sand</text><text x=\"157\" y=\"175\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">glass</text><text x=\"104\" y=\"112\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#e8590c\" text-anchor=\"middle\">heat</text></svg>",
+"oil_plastic": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><path d=\"M45 70 Q77 114 45 138 Q13 114 45 70Z\" fill=\"#f59f00\" stroke=\"#1864ab\" stroke-width=\"2\"/><line x1=\"80\" y1=\"110\" x2=\"100.8\" y2=\"110.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"112,110 99.4,116.1 99.4,103.9\" fill=\"#e8590c\"/><rect x=\"130\" y=\"70\" width=\"45\" height=\"10\" fill=\"#4dabf7\"/><rect x=\"130\" y=\"80\" width=\"10\" height=\"45\" fill=\"#4dabf7\"/><rect x=\"130\" y=\"115\" width=\"45\" height=\"10\" fill=\"#4dabf7\"/><rect x=\"130\" y=\"125\" width=\"8\" height=\"35\" fill=\"#4dabf7\"/><rect x=\"167\" y=\"125\" width=\"8\" height=\"35\" fill=\"#4dabf7\"/><text x=\"45\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">oil</text><text x=\"152\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">plastic</text></svg>",
+"dough_bread": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><ellipse cx=\"45\" cy=\"115\" rx=\"35\" ry=\"22\" fill=\"#fff4e6\" stroke=\"#d9a066\" stroke-width=\"3\"/><line x1=\"85\" y1=\"115\" x2=\"103.8\" y2=\"115.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"115,115 102.4,121.1 102.4,108.9\" fill=\"#e8590c\"/><path d=\"M125 135 L125 100 Q125 75 155 75 Q185 75 185 100 L185 135Z\" fill=\"#e8a54b\" stroke=\"#a0522d\" stroke-width=\"3\"/><text x=\"45\" y=\"175\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">dough</text><text x=\"155\" y=\"175\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">bread</text><text x=\"100\" y=\"102\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#e8590c\" text-anchor=\"middle\">bake</text></svg>",
+"paper_ash": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"15\" y=\"70\" width=\"60\" height=\"75\" fill=\"#fff\" stroke=\"#868e96\" stroke-width=\"2\"/><line x1=\"25\" y1=\"90\" x2=\"65\" y2=\"90\" stroke=\"#4dabf7\" stroke-width=\"3\"/><line x1=\"25\" y1=\"105\" x2=\"60\" y2=\"105\" stroke=\"#f06595\" stroke-width=\"3\"/><line x1=\"85\" y1=\"110\" x2=\"103.8\" y2=\"110.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"115,110 102.4,116.1 102.4,103.9\" fill=\"#e8590c\"/><path d=\"M120 132 Q135 102 155 110 Q175 98 190 132Z\" fill=\"#495057\"/><circle cx=\"145\" cy=\"120\" r=\"3\" fill=\"#868e96\"/><circle cx=\"167\" cy=\"118\" r=\"3\" fill=\"#868e96\"/><text x=\"45\" y=\"175\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">paper</text><text x=\"155\" y=\"175\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">ash</text><text x=\"100\" y=\"97\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#e8590c\" text-anchor=\"middle\">burn</text></svg>",
+"rust": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"15\" y=\"95\" width=\"70\" height=\"12\" fill=\"#adb5bd\" stroke=\"#495057\" stroke-width=\"2\"/><rect x=\"10\" y=\"88\" width=\"10\" height=\"26\" fill=\"#adb5bd\"/><path d=\"M100 48.0 Q109.6 61.2 100 68.4 Q90.4 61.2 100 48.0Z\" fill=\"#4dabf7\" stroke=\"#1864ab\" stroke-width=\"2\"/><line x1=\"90\" y1=\"101\" x2=\"103.8\" y2=\"101.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"115,101 102.4,107.1 102.4,94.9\" fill=\"#e8590c\"/><rect x=\"125\" y=\"95\" width=\"70\" height=\"12\" fill=\"#a0522d\" stroke=\"#5c2e0e\" stroke-width=\"2\"/><rect x=\"120\" y=\"88\" width=\"10\" height=\"26\" fill=\"#a0522d\"/><circle cx=\"150\" cy=\"100\" r=\"4\" fill=\"#d9480f\"/><circle cx=\"170\" cy=\"103\" r=\"3\" fill=\"#d9480f\"/><text x=\"50\" y=\"140\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">iron</text><text x=\"160\" y=\"140\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#a0522d\" text-anchor=\"middle\">rust</text><text x=\"100\" y=\"180\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1c7ed6\" text-anchor=\"middle\">water + air</text></svg>",
+"egg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><ellipse cx=\"45\" cy=\"105\" rx=\"22\" ry=\"29\" fill=\"#ffe8cc\" stroke=\"#d9480f\" stroke-width=\"2\"/><line x1=\"80\" y1=\"105\" x2=\"103.8\" y2=\"105.0\" stroke=\"#e8590c\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"115,105 102.4,111.1 102.4,98.9\" fill=\"#e8590c\"/><ellipse cx=\"155\" cy=\"105\" rx=\"24\" ry=\"30\" fill=\"#fff\" stroke=\"#868e96\" stroke-width=\"2\"/><circle cx=\"155\" cy=\"109\" r=\"12\" fill=\"#ffd43b\"/><text x=\"45\" y=\"170\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">egg</text><text x=\"155\" y=\"170\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">boiled egg</text><text x=\"100\" y=\"195\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#c92a2a\" text-anchor=\"middle\">cannot go back</text></svg>",
+"particles": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"10\" y=\"40\" width=\"85\" height=\"100\" fill=\"#fff4e6\" stroke=\"#868e96\" stroke-width=\"2\"/><rect x=\"105\" y=\"40\" width=\"85\" height=\"100\" fill=\"#e7f5ff\" stroke=\"#868e96\" stroke-width=\"2\"/><circle cx=\"25\" cy=\"58\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"39\" cy=\"58\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"53\" cy=\"58\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"67\" cy=\"58\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"81\" cy=\"58\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"25\" cy=\"72\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"39\" cy=\"72\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"53\" cy=\"72\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"67\" cy=\"72\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"81\" cy=\"72\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"25\" cy=\"86\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"39\" cy=\"86\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"53\" cy=\"86\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"67\" cy=\"86\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"81\" cy=\"86\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"25\" cy=\"100\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"39\" cy=\"100\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"53\" cy=\"100\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"67\" cy=\"100\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"81\" cy=\"100\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"25\" cy=\"114\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"39\" cy=\"114\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"53\" cy=\"114\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"67\" cy=\"114\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"81\" cy=\"114\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"25\" cy=\"128\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"39\" cy=\"128\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"53\" cy=\"128\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"67\" cy=\"128\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"81\" cy=\"128\" r=\"6\" fill=\"#e8590c\"/><circle cx=\"120\" cy=\"55\" r=\"6\" fill=\"#1c7ed6\"/><circle cx=\"170\" cy=\"70\" r=\"6\" fill=\"#1c7ed6\"/><circle cx=\"140\" cy=\"100\" r=\"6\" fill=\"#1c7ed6\"/><circle cx=\"180\" cy=\"125\" r=\"6\" fill=\"#1c7ed6\"/><circle cx=\"115\" cy=\"130\" r=\"6\" fill=\"#1c7ed6\"/><circle cx=\"155\" cy=\"60\" r=\"6\" fill=\"#1c7ed6\"/><circle cx=\"130\" cy=\"80\" r=\"6\" fill=\"#1c7ed6\"/><text x=\"52\" y=\"165\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">solid</text><text x=\"147\" y=\"165\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">gas</text><text x=\"52\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">very closely</text><text x=\"147\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">move freely</text></svg>",
+"oddone": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><path d=\"M7.0 109.6 Q19.0 85.6 35 92.0 Q51.0 82.4 63.0 109.6Z\" fill=\"#495057\"/><circle cx=\"27.0\" cy=\"100\" r=\"2.4000000000000004\" fill=\"#868e96\"/><circle cx=\"44.6\" cy=\"98.4\" r=\"2.4000000000000004\" fill=\"#868e96\"/><ellipse cx=\"100\" cy=\"95\" rx=\"19.200000000000003\" ry=\"24.0\" fill=\"#fff\" stroke=\"#868e96\" stroke-width=\"2\"/><circle cx=\"100\" cy=\"98.2\" r=\"9.600000000000001\" fill=\"#ffd43b\"/><path d=\"M165 63.0 Q190.6 98.2 165 117.4 Q139.4 98.2 165 63.0Z\" fill=\"#4dabf7\" stroke=\"#1864ab\" stroke-width=\"2\"/><circle cx=\"165\" cy=\"95\" r=\"38\" fill=\"none\" stroke=\"#c92a2a\" stroke-width=\"4\"/><text x=\"35\" y=\"150\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">ash</text><text x=\"100\" y=\"150\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">boiled egg</text><text x=\"165\" y=\"150\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">water</text><text x=\"100\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"15\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">odd one out?</text></svg>",
+"recycle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><line x1=\"100\" y1=\"40\" x2=\"154.2\" y2=\"130.4\" stroke=\"#2b8a3e\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"160,140 148.3,132.3 158.7,126.1\" fill=\"#2b8a3e\"/><line x1=\"160\" y1=\"150\" x2=\"51.2\" y2=\"150.0\" stroke=\"#2b8a3e\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"40,150 52.6,143.9 52.6,156.1\" fill=\"#2b8a3e\"/><line x1=\"40\" y1=\"140\" x2=\"89.4\" y2=\"54.7\" stroke=\"#2b8a3e\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"95,45 94.0,59.0 83.4,52.9\" fill=\"#2b8a3e\"/><text x=\"100\" y=\"120\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"24\" font-weight=\"bold\" fill=\"#2b8a3e\" text-anchor=\"middle\">?</text></svg>",
+"spandex": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><path d=\"M60 40 L85 30 Q100 45 115 30 L140 40 L165 75 L145 85 L140 70 L140 170 L60 170 L60 70 L55 85 L35 75Z\" fill=\"#cc5de8\" stroke=\"#862e9c\" stroke-width=\"3\"/><line x1=\"55\" y1=\"120\" x2=\"26.2\" y2=\"120.0\" stroke=\"#1c7ed6\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"15,120 27.6,113.9 27.6,126.1\" fill=\"#1c7ed6\"/><line x1=\"145\" y1=\"120\" x2=\"173.8\" y2=\"120.0\" stroke=\"#1c7ed6\" stroke-width=\"5\" stroke-linecap=\"round\"/><polygon points=\"185,120 172.4,126.1 172.4,113.9\" fill=\"#1c7ed6\"/><text x=\"100\" y=\"195\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">stretches easily</text></svg>",
+"matter": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><rect x=\"75\" y=\"50\" width=\"50\" height=\"110\" rx=\"12\" fill=\"#a5d8ff\" stroke=\"#1864ab\" stroke-width=\"3\"/><rect x=\"88\" y=\"30\" width=\"24\" height=\"22\" fill=\"#1864ab\"/><rect x=\"75\" y=\"100\" width=\"50\" height=\"60\" rx=\"8\" fill=\"#4dabf7\"/><text x=\"100\" y=\"185\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"13\" font-weight=\"bold\" fill=\"#1f2a44\" text-anchor=\"middle\">weight + takes up space</text></svg>",
+"newmat": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 200 200\" width=\"200\" height=\"200\"><text x=\"100\" y=\"40\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"17\" font-weight=\"bold\" fill=\"#1c7ed6\" text-anchor=\"middle\">mixing</text><text x=\"100\" y=\"80\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"17\" font-weight=\"bold\" fill=\"#e8590c\" text-anchor=\"middle\">heating</text><text x=\"100\" y=\"120\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"17\" font-weight=\"bold\" fill=\"#1098ad\" text-anchor=\"middle\">cooling</text><text x=\"100\" y=\"160\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"17\" font-weight=\"bold\" fill=\"#c92a2a\" text-anchor=\"middle\">burning</text></svg>"
+};
+/* === CHAPTER DATA START === */
+var APP_DATA = {
+ "chapters": [
+  {
+   "id": "sci-ch4",
+   "subject": "Science",
+   "title": "Ch 4: Light and Dark, Day and Night",
+   "short": "Ch 4 Light",
+   "color": "#e8590c",
+   "learn": [
+    {
+     "pic": "sun",
+     "title": "What is a light source?",
+     "text": "A light source gives off (emits) light. The Sun is our main source of light in the day."
+    },
+    {
+     "pic": "sources",
+     "title": "Natural or man-made?",
+     "text": "Natural: Sun, stars, firefly, lightning. Man-made: torch, bulb, lamp, candle."
+    },
+    {
+     "pic": "luminous",
+     "title": "Which one is luminous?",
+     "text": "Luminous objects give their own light: torch. Book is non-luminous."
+    },
+    {
+     "pic": "moon",
+     "title": "Is the Moon a light source?",
+     "text": "No. It looks bright because it reflects sunlight."
+    },
+    {
+     "pic": "see",
+     "title": "How does light help us to see?",
+     "text": "When light falls on an object, it bounces off and enters our eyes. This helps us to see."
+    },
+    {
+     "pic": "dark",
+     "title": "Why can we not see in a dark room?",
+     "text": "Because there is no light. Darkness is the absence of light."
+    },
+    {
+     "pic": "panes",
+     "title": "Transparent, translucent or opaque?",
+     "text": "Clear glass: transparent. Butter paper: translucent. Wooden door: opaque."
+    },
+    {
+     "pic": "bag",
+     "title": "Can you see a book inside a closed school bag?",
+     "text": "No, because the bag is opaque. Light cannot pass through it."
+    },
+    {
+     "pic": "rotation",
+     "title": "Which movement of the Earth causes day and night?",
+     "text": "Rotation. The Earth spins on its axis. It takes 24 hours."
+    },
+    {
+     "pic": "revolution",
+     "title": "What is revolution?",
+     "text": "Revolution of the Earth is when the Earth moves around the Sun. It takes 365 days. This causes different seasons."
+    },
+    {
+     "pic": "sunpath",
+     "title": "Where does the Sun rise? When is it highest?",
+     "text": "The Sun rises in the East, is highest at noon, and sets in the West."
+    },
+    {
+     "pic": "daynight",
+     "title": "Which part of the Earth has day?",
+     "text": "The part of the Earth facing the Sun has day. The part facing away has night."
+    },
+    {
+     "pic": "venn",
+     "title": "Day and night: one similarity?",
+     "text": "Both are caused due to rotation of the Earth."
+    },
+    {
+     "pic": "lighthouse",
+     "title": "How does a lighthouse help?",
+     "text": "It is built near the sea or ocean. It helps sailors to find their way at night."
+    },
+    {
+     "pic": "car",
+     "title": "How do car headlights keep us safe?",
+     "text": "Car headlights illuminate roads for drivers at night."
+    },
+    {
+     "pic": "plant",
+     "title": "Why do plants need light?",
+     "text": "Plants need light to make their own food."
+    }
+   ],
+   "quiz": [
+    {
+     "type": "mcq",
+     "q": "What is a light source?",
+     "options": [
+      "A light source gives off (emits) light.",
+      "It eats light.",
+      "It is always dark."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "How does light help us to see?",
+     "options": [
+      "When light falls on an object, it bounces off and enters our eyes. This helps us to see.",
+      "It give light.",
+      "It bounces in the eyes."
+     ],
+     "answer": 0,
+     "explain": "Teeno parts: falls, bounces off, enters our eyes."
+    },
+    {
+     "type": "mcq",
+     "q": "Why does the Moon appear bright?",
+     "options": [
+      "Because it reflects sunlight.",
+      "Because it gives its own light.",
+      "Because it is a bulb."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Is the Moon a light source?",
+     "options": [
+      "No. It reflects sunlight.",
+      "Yes. It gives its own light."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Which is a natural source of light?",
+     "options": [
+      "lightning",
+      "bulb",
+      "candle"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Which is a man-made source of light?",
+     "options": [
+      "torch",
+      "firefly",
+      "Sun"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Which object is luminous (gives its own light)?",
+     "options": [
+      "star",
+      "book",
+      "moon"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Bathroom window: some light enters but no one can see clearly. The material is ...",
+     "options": [
+      "translucent",
+      "transparent",
+      "opaque"
+     ],
+     "answer": 0,
+     "explain": "Thodi light = translucent, e.g. butter paper."
+    },
+    {
+     "type": "mcq",
+     "q": "Which does not allow light to pass at all?",
+     "options": [
+      "wooden door",
+      "clear glass",
+      "butter paper"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Can she see a coin inside a clear glass tumbler?",
+     "options": [
+      "Yes, because the glass is transparent and light can pass through it.",
+      "No, because the glass is opaque.",
+      "Yes, because the coin gives light."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Can you look inside a closed school bag?",
+     "options": [
+      "No, because the bag is opaque. Light cannot pass through it.",
+      "Yes, because the bag is transparent.",
+      "Yes, because it is daytime."
+     ],
+     "answer": 0,
+     "explain": "Pehla word: No."
+    },
+    {
+     "type": "mcq",
+     "q": "Which movement of the Earth causes day and night?",
+     "options": [
+      "Rotation",
+      "Revolution",
+      "Earth spins"
+     ],
+     "answer": 0,
+     "explain": "Teacher wala word: Rotation."
+    },
+    {
+     "type": "fill",
+     "q": "The Earth spins on its axis and completes one rotation in ___ hours.",
+     "options": [
+      "24",
+      "365",
+      "12"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "The Earth takes about ___ days to complete one revolution.",
+     "options": [
+      "365",
+      "24",
+      "7"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Revolution of the Earth causes ...",
+     "options": [
+      "different seasons",
+      "day and night",
+      "rain"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Sun is right on top of her head. What time of the day is it?",
+     "options": [
+      "It is noon.",
+      "It is 12 o'clock.",
+      "It is night."
+     ],
+     "answer": 0,
+     "explain": "School mein likhna hai: noon."
+    },
+    {
+     "type": "fill",
+     "q": "The Sun rises in the ___.",
+     "options": [
+      "East",
+      "West",
+      "North"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "The Sun sets in the ___.",
+     "options": [
+      "West",
+      "East",
+      "South"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "The Sun is at its highest at ___.",
+     "options": [
+      "noon",
+      "night",
+      "evening"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "The part of the Earth facing away from the Sun experiences ...",
+     "options": [
+      "night",
+      "day",
+      "noon"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "One similarity of day and night:",
+     "options": [
+      "Both are caused due to rotation of the Earth.",
+      "Both are bright.",
+      "Both have the Moon."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "How does a lighthouse help?",
+     "options": [
+      "It helps sailors to find their way at night.",
+      "It helps with light.",
+      "It makes food."
+     ],
+     "answer": 0,
+     "explain": "Poora likho: find their way at night."
+    },
+    {
+     "type": "fill",
+     "q": "___ help drivers to see the road at night.",
+     "options": [
+      "Headlights",
+      "Candles",
+      "Stars"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "Looking directly at the Sun can ___ our eyes.",
+     "options": [
+      "damage",
+      "clean",
+      "help"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "___ is a natural source of light.",
+     "options": [
+      "Lightning",
+      "Lighting",
+      "Bulb"
+     ],
+     "answer": 0,
+     "explain": "lightning = bijli."
+    },
+    {
+     "type": "fill",
+     "q": "Light from the Sun ___ off the Moon so that we can see.",
+     "options": [
+      "bounces",
+      "eats",
+      "runs"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Why do plants need light?",
+     "options": [
+      "Plants need light to make their own food.",
+      "To sleep.",
+      "To drink water."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Candles were first made of ...",
+     "options": [
+      "animal fat",
+      "glass",
+      "plastic"
+     ],
+     "answer": 0,
+     "explain": ""
+    }
+   ],
+   "spell": [
+    {
+     "word": "rotation",
+     "hint": "Earth apni axis par ghoomti hai"
+    },
+    {
+     "word": "revolution",
+     "hint": "Earth Sun ke chaaron taraf"
+    },
+    {
+     "word": "transparent",
+     "hint": "saaf dikhta hai, clear glass"
+    },
+    {
+     "word": "translucent",
+     "hint": "thoda dikhta hai, butter paper"
+    },
+    {
+     "word": "opaque",
+     "hint": "light bilkul nahi jaati"
+    },
+    {
+     "word": "reflects",
+     "hint": "Moon sunlight ko ... karta hai"
+    },
+    {
+     "word": "noon",
+     "hint": "Sun sabse upar"
+    },
+    {
+     "word": "lightning",
+     "hint": "aasmaan ki bijli"
+    },
+    {
+     "word": "lighthouse",
+     "hint": "samundar ke paas, ships ko raasta"
+    },
+    {
+     "word": "headlights",
+     "hint": "car ke aage ki light"
+    },
+    {
+     "word": "darkness",
+     "hint": "light nahi = ..."
+    },
+    {
+     "word": "bounces",
+     "hint": "light ... off"
+    },
+    {
+     "word": "luminous",
+     "hint": "khud ki light dene wala"
+    },
+    {
+     "word": "damage",
+     "hint": "Sun aankh ko ... kar sakta hai"
+    },
+    {
+     "word": "highest",
+     "hint": "noon par Sun ... hota hai"
+    },
+    {
+     "word": "autumn",
+     "hint": "4 seasons mein se ek"
+    },
+    {
+     "word": "flammable",
+     "hint": "jaldi aag pakadne wala"
+    },
+    {
+     "word": "spins",
+     "hint": "Earth ... on its axis"
+    }
+   ],
+   "odd": [
+    {
+     "items": [
+      "Sun",
+      "star",
+      "bulb"
+     ],
+     "odd": 2,
+     "reasons": [
+      "Bulb is man-made. Sun and star are natural.",
+      "Bulb is big.",
+      "Bulb is not bright."
+     ],
+     "answer": 0
+    },
+    {
+     "items": [
+      "torch",
+      "star",
+      "moon"
+     ],
+     "odd": 2,
+     "reasons": [
+      "Moon is not a light source. It reflects sunlight.",
+      "Moon is round.",
+      "Moon is far away."
+     ],
+     "answer": 0
+    },
+    {
+     "items": [
+      "clear glass",
+      "glass window",
+      "wooden door"
+     ],
+     "odd": 2,
+     "reasons": [
+      "It is opaque. Light cannot pass through it.",
+      "It is heavy.",
+      "It is brown."
+     ],
+     "answer": 0
+    },
+    {
+     "items": [
+      "lightning",
+      "firefly",
+      "candle"
+     ],
+     "odd": 2,
+     "reasons": [
+      "Candle is man-made. Others are natural.",
+      "Candle is small.",
+      "Candle is white."
+     ],
+     "answer": 0
+    },
+    {
+     "items": [
+      "book",
+      "table",
+      "firefly"
+     ],
+     "odd": 2,
+     "reasons": [
+      "Firefly is luminous. It gives its own light.",
+      "Firefly is small.",
+      "Firefly can fly."
+     ],
+     "answer": 0
+    }
+   ],
+   "oral": [
+    {
+     "q": "What is a light source? Give two natural examples.",
+     "a": "A light source gives off (emits) light. Natural: Sun, stars."
+    },
+    {
+     "q": "How does light help us to see?",
+     "a": "When light falls on an object, it bounces off and enters our eyes. This helps us to see."
+    },
+    {
+     "q": "Why does the Moon appear bright?",
+     "a": "Because it reflects sunlight."
+    },
+    {
+     "q": "Which does not let light pass at all: clear glass, butter paper or wooden door?",
+     "a": "Wooden door."
+    },
+    {
+     "q": "Can you see a book inside a closed bag? Give reason.",
+     "a": "No, because the bag is opaque. Light cannot pass through it."
+    },
+    {
+     "q": "Which movement causes day and night?",
+     "a": "Rotation."
+    },
+    {
+     "q": "The Earth takes ___ hours for one rotation and ___ days for one revolution.",
+     "a": "24 hours; 365 days."
+    },
+    {
+     "q": "Where does the Sun rise? When is it highest?",
+     "a": "The Sun rises in the East. It is highest at noon."
+    },
+    {
+     "q": "Write two ways light keeps us safe at night.",
+     "a": "Lighthouses guide ships away from rocks at night. Car headlights illuminate roads for drivers."
+    },
+    {
+     "q": "Write one similarity of day and night.",
+     "a": "Both are caused due to rotation of the Earth."
+    }
+   ],
+   "songs": [
+    {
+     "tune": "Twinkle twinkle little star",
+     "lines": [
+      "Sun and stars and firefly,",
+      "natural lights up in the sky.",
+      "Torch and bulb and candle bright,",
+      "man-made lights to help at night.",
+      "Moon has no light of its own,",
+      "Sun's light bounces, that is known!"
+     ]
+    },
+    {
+     "tune": "Row row row your boat",
+     "lines": [
+      "Spin spin spin the Earth,",
+      "rotation day and night,",
+      "Round and round the Sun we go,",
+      "revolution, seasons right!",
+      "East the Sun will rise,",
+      "highest when it's noon,",
+      "West the Sun will say goodbye,",
+      "and then comes the Moon!"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sci-ch7",
+   "subject": "Science",
+   "title": "Ch 7: Changing Materials",
+   "short": "Ch 7 Materials",
+   "color": "#2b8a3e",
+   "learn": [
+    {
+     "pic": "force",
+     "title": "Define force.",
+     "text": "Force is a push or a pull on something that can make it move, stop or change its shape."
+    },
+    {
+     "pic": "ball5",
+     "title": "What can a force do?",
+     "text": "Start, stop, speed up, slow down, change direction."
+    },
+    {
+     "pic": "lemon",
+     "title": "How do we change a lemon?",
+     "text": "Squeeze."
+    },
+    {
+     "pic": "band",
+     "title": "How do we change an elastic band?",
+     "text": "Stretch. It returns to its original shape."
+    },
+    {
+     "pic": "squash",
+     "title": "Kneading atta (dough) or clay: which word?",
+     "text": "Squash."
+    },
+    {
+     "pic": "balloon",
+     "title": "A balloon ______ when you blow into it.",
+     "text": "stretches"
+    },
+    {
+     "pic": "pipe",
+     "title": "Can you bend a steel pipe with bare hands?",
+     "text": "No. The amount of force is different for different materials. We use a tool, e.g. a metal bender."
+    },
+    {
+     "pic": "newmat",
+     "title": "How are new materials formed?",
+     "text": "By mixing, heating, cooling or burning natural and man-made materials."
+    },
+    {
+     "pic": "sand_glass",
+     "title": "Sand becomes ______.",
+     "text": "Sand becomes glass (heating)."
+    },
+    {
+     "pic": "oil_plastic",
+     "title": "Oil becomes ______.",
+     "text": "Oil becomes plastic."
+    },
+    {
+     "pic": "rust",
+     "title": "What is rust?",
+     "text": "Rust is a reddish-brown substance that forms on the surface of iron when it comes in contact with water and air."
+    },
+    {
+     "pic": "paper_ash",
+     "title": "Paper and ash: 2 differences?",
+     "text": "Paper can be of different colours; ash is greyish black. We can write and draw on paper, not on ash."
+    },
+    {
+     "pic": "egg",
+     "title": "Can a boiled egg become raw again?",
+     "text": "No. When new materials are formed, they cannot return to their original form."
+    },
+    {
+     "pic": "particles",
+     "title": "Solids and gases: how are the particles?",
+     "text": "Solids: particles are placed very closely. Gases: the particles can move freely."
+    },
+    {
+     "pic": "oddone",
+     "title": "Odd one out: ash, boiled egg, water. Why?",
+     "text": "Water. It can be changed in all states of matter."
+    },
+    {
+     "pic": "recycle",
+     "title": "The process by which we can reduce the amount of garbage?",
+     "text": "Recycle."
+    },
+    {
+     "pic": "spandex",
+     "title": "Why is spandex useful for sportsmen?",
+     "text": "Because it is light, soft, strong and stretches easily."
+    },
+    {
+     "pic": "matter",
+     "title": "What is matter?",
+     "text": "Anything that has weight and takes up space."
+    }
+   ],
+   "quiz": [
+    {
+     "type": "mcq",
+     "q": "Define force.",
+     "options": [
+      "Force is a push or a pull on something that can make it move, stop or change its shape.",
+      "Force is a light source.",
+      "Force is a new material."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Ada pushes the bowling ball. The force makes it ...",
+     "options": [
+      "start",
+      "stop",
+      "slow down"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Tim catches the ball. The force makes it ...",
+     "options": [
+      "stop",
+      "start",
+      "speed up"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Cyrus uses the brakes of the bicycle. It will ...",
+     "options": [
+      "slow down",
+      "speed up",
+      "start"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Ada hits the baseball. The force makes it ...",
+     "options": [
+      "change direction",
+      "stop",
+      "slow down"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "A force can change the ___ of a moving object.",
+     "options": [
+      "direction",
+      "colour",
+      "name"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "How do we change an elastic band?",
+     "options": [
+      "stretch",
+      "cut",
+      "bend"
+     ],
+     "answer": 0,
+     "explain": "Elastic band = stretch."
+    },
+    {
+     "type": "mcq",
+     "q": "How do we change a lemon?",
+     "options": [
+      "squeeze",
+      "stretch",
+      "twist"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Kneading atta (dough) or clay is ...",
+     "options": [
+      "squash",
+      "bend",
+      "cut"
+     ],
+     "answer": 0,
+     "explain": "Atta goondhna = squash."
+    },
+    {
+     "type": "mcq",
+     "q": "Aluminium foil: how do we change its shape?",
+     "options": [
+      "bend",
+      "stretch",
+      "squeeze"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "A balloon ___ when you blow into it.",
+     "options": [
+      "stretches",
+      "bends",
+      "cuts"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "The ___ of force we use to change the shape of a material is different for different materials.",
+     "options": [
+      "amount",
+      "moulded",
+      "colour"
+     ],
+     "answer": 0,
+     "explain": "Kitna zor = amount."
+    },
+    {
+     "type": "fill",
+     "q": "Baked clay cannot be bent or ___.",
+     "options": [
+      "squashed",
+      "seen",
+      "washed"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "Clay can be ___ into different shapes.",
+     "options": [
+      "moulded",
+      "burnt",
+      "rusted"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Which cannot be squeezed?",
+     "options": [
+      "metal clip",
+      "lemon",
+      "tomato"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "How are new materials formed?",
+     "options": [
+      "By mixing, heating, cooling or burning natural and man-made materials.",
+      "By folding paper.",
+      "By looking at them."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Sand becomes ...",
+     "options": [
+      "glass",
+      "plastic",
+      "bread"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Oil becomes ...",
+     "options": [
+      "plastic",
+      "glass",
+      "ash"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Dough becomes ...",
+     "options": [
+      "bread",
+      "rust",
+      "glass"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Paper becomes ___ after burning.",
+     "options": [
+      "ash",
+      "rust",
+      "glass"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "Rust is a reddish-brown substance that forms on the surface of iron when it comes in contact with water and ___.",
+     "options": [
+      "air",
+      "sand",
+      "light"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "When new materials are formed, can they return to their original form?",
+     "options": [
+      "No, they cannot return to their original form.",
+      "Yes, always."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Ash is ...",
+     "options": [
+      "greyish black in colour",
+      "of different colours",
+      "good to write and draw on"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "fill",
+     "q": "___ is the ability of a material to allow light to pass through it.",
+     "options": [
+      "Transparency",
+      "Rust",
+      "Force"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Why is spandex useful for sportsmen?",
+     "options": [
+      "Because it is light, soft, strong and stretches easily.",
+      "Because it is hard and heavy.",
+      "Because it gives light."
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Properties are ...",
+     "options": [
+      "the special features of an object like its colour, shape or size",
+      "new materials",
+      "forces"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Matter is ...",
+     "options": [
+      "anything that has weight and takes up space",
+      "only water",
+      "a light source"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Solids: the particles are ...",
+     "options": [
+      "placed very closely",
+      "moving freely",
+      "not there"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "Gases: the particles ...",
+     "options": [
+      "can move freely",
+      "are placed very closely",
+      "cannot move at all"
+     ],
+     "answer": 0,
+     "explain": ""
+    },
+    {
+     "type": "mcq",
+     "q": "The process by which we can reduce the amount of garbage:",
+     "options": [
+      "recycle",
+      "dirty",
+      "burn"
+     ],
+     "answer": 0,
+     "explain": "Usne dirty likha tha. Sahi: recycle."
+    },
+    {
+     "type": "mcq",
+     "q": "I can be crumpled and turned into a new material after burning. Who am I?",
+     "options": [
+      "paper",
+      "ash",
+      "glass"
+     ],
+     "answer": 0,
+     "explain": "Paper jalke ash banta hai, isliye answer paper."
+    }
+   ],
+   "spell": [
+    {
+     "word": "force",
+     "hint": "push ya pull"
+    },
+    {
+     "word": "stretches",
+     "hint": "balloon ... jab hawa bharte hain"
+    },
+    {
+     "word": "squeeze",
+     "hint": "lemon ko kya karte hain"
+    },
+    {
+     "word": "rust",
+     "hint": "lohe par laal-bhoora"
+    },
+    {
+     "word": "direction",
+     "hint": "force se ... badalti hai"
+    },
+    {
+     "word": "original",
+     "hint": "pehle wala form"
+    },
+    {
+     "word": "moulded",
+     "hint": "clay ko shape mein ..."
+    },
+    {
+     "word": "amount",
+     "hint": "kitna zor = ... of force"
+    },
+    {
+     "word": "transparency",
+     "hint": "light paar jaane ki khaasiyat"
+    },
+    {
+     "word": "recycle",
+     "hint": "garbage kam karna"
+    },
+    {
+     "word": "properties",
+     "hint": "colour, shape, size"
+    },
+    {
+     "word": "sportsmen",
+     "hint": "khiladi"
+    },
+    {
+     "word": "strong",
+     "hint": "mazboot"
+    },
+    {
+     "word": "colour",
+     "hint": "rang (school spelling)"
+    },
+    {
+     "word": "pull",
+     "hint": "kheenchna"
+    },
+    {
+     "word": "squashed",
+     "hint": "dabaaya hua"
+    },
+    {
+     "word": "absorbs",
+     "hint": "cotton pasina ... karta hai"
+    },
+    {
+     "word": "metal",
+     "hint": "clip kis cheez ka"
+    }
+   ],
+   "odd": [
+    {
+     "items": [
+      "ash",
+      "boiled egg",
+      "water"
+     ],
+     "odd": 2,
+     "reasons": [
+      "It can be changed in all states of matter.",
+      "It is wet.",
+      "It is not food."
+     ],
+     "answer": 0
+    },
+    {
+     "items": [
+      "aluminium foil",
+      "fabric",
+      "metal clip"
+     ],
+     "odd": 2,
+     "reasons": [
+      "It is hard.",
+      "It is small.",
+      "It is shiny."
+     ],
+     "answer": 0
+    },
+    {
+     "items": [
+      "lemon",
+      "tomato",
+      "nail"
+     ],
+     "odd": 2,
+     "reasons": [
+      "It cannot be squeezed.",
+      "It is not red.",
+      "It is long."
+     ],
+     "answer": 0
+    },
+    {
+     "items": [
+      "bread",
+      "ash",
+      "paper plane"
+     ],
+     "odd": 2,
+     "reasons": [
+      "It is still paper. It is not a new material.",
+      "It can fly.",
+      "It is white."
+     ],
+     "answer": 0
+    },
+    {
+     "items": [
+      "copper wire",
+      "plastic straw",
+      "steel pipe"
+     ],
+     "odd": 2,
+     "reasons": [
+      "It needs a large force to bend. We use a tool.",
+      "It is long.",
+      "It is grey."
+     ],
+     "answer": 0
+    }
+   ],
+   "oral": [
+    {
+     "q": "Define force.",
+     "a": "Force is a push or a pull on something that can make it move, stop or change its shape."
+    },
+    {
+     "q": "Fill in: A balloon ___ when you blow into it.",
+     "a": "stretches"
+    },
+    {
+     "q": "Fill in: The ___ of force we use to change the shape of a material is different for different materials.",
+     "a": "amount"
+    },
+    {
+     "q": "Odd one out with reason: ash, boiled egg, water.",
+     "a": "Water. It can be changed in all states of matter."
+    },
+    {
+     "q": "Match: solids and gases. How are their particles?",
+     "a": "Solids: particles are placed very closely. Gases: the particles can move freely."
+    },
+    {
+     "q": "One word: the process to reduce garbage.",
+     "a": "recycle"
+    },
+    {
+     "q": "How do we change an elastic band? A lemon?",
+     "a": "Elastic band: stretch. Lemon: squeeze."
+    },
+    {
+     "q": "Write 2 differences between paper and ash.",
+     "a": "Paper can be of different colours, ash is greyish black. We can write and draw on paper, not on ash."
+    },
+    {
+     "q": "Why is spandex useful for sportsmen?",
+     "a": "Because it is light, soft, strong and stretches easily."
+    },
+    {
+     "q": "What is matter?",
+     "a": "Anything that has weight and takes up space."
+    }
+   ],
+   "songs": [
+    {
+     "tune": "Twinkle twinkle little star",
+     "lines": [
+      "Push or pull, that is force,",
+      "Start and stop, change the course.",
+      "Squeeze a lemon, stretch a band,",
+      "Bend the foil with your hand.",
+      "Sand to glass and oil to plastic,",
+      "Science is so fantastic!"
+     ]
+    }
+   ]
+  }
+ ]
+};
+/* === CHAPTER DATA END === */
+
+/* ---------- app code (ES5 only, works on old iPhone Safari) ---------- */
+var KEY = 'jaivesh_tutor_v1';
+var S = load();
+var stack = [];
+var curSubject = null;
+function load(){ try { var s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch(e){} return {total:0, chap:{}, wrong:{}}; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} showStars(); }
+function chapState(id){ if (!S.chap[id]) S.chap[id] = {stars:0, best:0}; return S.chap[id]; }
+function addStar(id, n){ n = n || 1; S.total += n; chapState(id).stars += n; save(); }
+function showStars(){ document.getElementById('stars').innerHTML = '&#11088; ' + S.total; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function $(id){ return document.getElementById(id); }
+function shuffle(a){ a = a.slice(0); for (var i = a.length-1; i > 0; i--){ var j = Math.floor(Math.random()*(i+1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function chapById(id){ for (var i=0;i<APP_DATA.chapters.length;i++) if (APP_DATA.chapters[i].id===id) return APP_DATA.chapters[i]; return null; }
+function setTitle(t, color){ $('ttl').innerHTML = esc(t); $('top').style.background = color || '#e8590c'; $('back').style.visibility = stack.length ? 'visible' : 'hidden'; }
+function show(html){ $('main').innerHTML = html; window.scrollTo(0,0); }
+function go(fn, args){ stack.push({fn:fn, args:args}); fn.apply(null, args || []); }
+function goBack(){ stack.pop(); if (!stack.length){ stack = []; home(); return; } var t = stack.pop(); go(t.fn, t.args); }
+function picHtml(o){ if (o.pic && PICS[o.pic]) return '<div class="pic">' + PICS[o.pic] + '</div>'; if (o.emoji) return '<div class="emoji">' + o.emoji + '</div>'; return ''; }
+var CHEER = ['Shabash!', 'Wah! Super star!', 'Ekdum sahi!', 'Bahut badhiya!', 'Kamaal kar diya!'];
+
+/* ---------- home ---------- */
+function subjects(){ var out = []; for (var i=0;i<APP_DATA.chapters.length;i++){ var s = APP_DATA.chapters[i].subject; if (out.indexOf(s) < 0) out.push(s); } return out; }
+function home(){
+  stack = [{fn:home}]; setTitle('Jaivesh Tutor'); $('back').style.visibility = 'hidden';
+  var subs = subjects(); if (!curSubject || subs.indexOf(curSubject) < 0) curSubject = subs[0];
+  var h = '<div class="tabs">';
+  for (var i=0;i<subs.length;i++) h += '<span class="tab' + (subs[i]===curSubject?' on':'') + '" onclick="curSubject=\'' + esc(subs[i]) + '\';home()">' + esc(subs[i]) + '</span>';
+  h += '</div><button class="btn big" style="background:#f08c00" onclick="go(revision)">Aaj ki revision<small>5 sawal, sab chapters mix</small></button>';
+  for (var j=0;j<APP_DATA.chapters.length;j++){ var c = APP_DATA.chapters[j]; if (c.subject !== curSubject) continue;
+    var st = chapState(c.id);
+    h += '<button class="btn big" style="background:' + c.color + '" onclick="go(chapter,[\'' + c.id + '\'])">' + esc(c.title) + '<small>&#11088; ' + st.stars + ' stars &middot; best quiz ' + st.best + '/10</small></button>'; }
+  h += '<p class="small center">Offline app. Progress isi phone ke browser mein save hota hai.</p>';
+  show(h);
+}
+function chapter(id){
+  var c = chapById(id); setTitle(c.short || c.title, c.color);
+  var h = '<div class="card"><div class="title">' + esc(c.title) + '</div><div class="small">Har activity 1 minute ki. Beech mein break: paani, 5 jump, high five!</div></div>';
+  if (c.learn.length) h += '<button class="btn" style="background:#2b8a3e" onclick="go(learn,[\'' + id + '\',0])">1. Seekho (Learn)<small>' + c.learn.length + ' picture cards</small></button>';
+  if (c.quiz.length) h += '<button class="btn" style="background:#1c7ed6" onclick="go(quiz,[\'' + id + '\'])">2. Quiz<small>10 sawal, stars jeeto</small></button>';
+  if (c.spell.length) h += '<button class="btn" style="background:#f08c00" onclick="go(spell,[\'' + id + '\'])">3. Spelling<small>letters tap karke word banao</small></button>';
+  if (c.odd.length) h += '<button class="btn" style="background:#7048e8" onclick="go(odd,[\'' + id + '\',0])">4. Odd one out<small>kaun alag hai aur kyun?</small></button>';
+  if (c.songs.length) h += '<button class="btn" style="background:#e64980" onclick="go(songs,[\'' + id + '\'])">5. Gaana<small>gaa ke yaad karo</small></button>';
+  if (c.oral.length) h += '<button class="btn" style="background:#495057" onclick="go(papa,[\'' + id + '\'])">Papa mode<small>oral sawal aur sahi answer</small></button>';
+  show(h);
+}
+
+/* ---------- learn ---------- */
+function learn(id, i){
+  var c = chapById(id); setTitle('Seekho', c.color);
+  if (i > 0 && i % 3 === 0 && !learn.breakShown){ learn.breakShown = true;
+    show('<div class="card center"><div class="bigstar">&#127881;</div><div class="title">Break time!</div><div class="text">Paani piyo, 5 jump karo, Papa ko high five!</div></div><button class="btn big" style="background:#2b8a3e" onclick="learn(\'' + id + '\',' + i + ')">Aage chalo &#8594;</button>');
+    return; }
+  learn.breakShown = false;
+  if (i >= c.learn.length){ addStar(id, 2); show('<div class="card center"><div class="bigstar">&#11088;&#11088;</div><div class="title">Saare cards ho gaye!</div><div class="text">2 stars mile. Ab Quiz khelo.</div></div><button class="btn big" onclick="stack.pop();go(quiz,[\'' + id + '\'])">Quiz khelo &#8594;</button>'); return; }
+  var L = c.learn[i];
+  var h = '<div class="prog"><div style="width:' + Math.round(100*(i+1)/c.learn.length) + '%"></div></div><div class="card">' + picHtml(L) + '<div class="title">' + esc(L.title) + '</div><div class="text">' + esc(L.text) + '</div></div>';
+  h += '<button class="btn" id="say" style="background:#e64980" onclick="sayTap()">3 baar bolo: <span id="sayn">0</span>/3</button>';
+  h += '<div class="row"><button class="btn half" style="background:#868e96" onclick="learn(\'' + id + '\',' + Math.max(0,i-1) + ')">&#8592; Peeche</button><button class="btn half" style="background:#2b8a3e" onclick="learn(\'' + id + '\',' + (i+1) + ')">Aage &#8594;</button></div>';
+  show(h); learn.say = 0;
+}
+function sayTap(){ learn.say = (learn.say||0) + 1; if (learn.say > 3) return; $('sayn').innerHTML = learn.say; if (learn.say === 3){ $('say').style.background = '#2b8a3e'; $('say').innerHTML = 'Shabash! &#11088;'; } }
+
+/* ---------- quiz engine (also used by revision) ---------- */
+var Q = null;
+function quiz(id){ var c = chapById(id); var list = []; for (var i=0;i<c.quiz.length;i++) list.push({ch:id, idx:i});
+  startQuiz(shuffle(list).slice(0,10), c.color, 'Quiz', id); }
+function revision(){
+  var wrong = [], all = [];
+  for (var k in S.wrong) if (S.wrong.hasOwnProperty(k) && S.wrong[k] > 0){ var p = k.split('|'); if (chapById(p[0]) && chapById(p[0]).quiz[+p[1]]) wrong.push({ch:p[0], idx:+p[1]}); }
+  for (var j=0;j<APP_DATA.chapters.length;j++){ var c = APP_DATA.chapters[j]; for (var i=0;i<c.quiz.length;i++) all.push({ch:c.id, idx:i}); }
+  var pick = shuffle(wrong).slice(0,3); all = shuffle(all);
+  for (var a=0; a<all.length && pick.length<5; a++){ var dup = false; for (var b=0;b<pick.length;b++) if (pick[b].ch===all[a].ch && pick[b].idx===all[a].idx) dup = true; if (!dup) pick.push(all[a]); }
+  startQuiz(shuffle(pick), '#f08c00', 'Aaj ki revision', null);
+}
+function startQuiz(list, color, name, chId){ Q = {list:list, pos:0, score:0, color:color, name:name, chId:chId, retry:[], done:false}; setTitle(name, color); askQ(); }
+function askQ(){
+  if (Q.pos >= Q.list.length){
+    if (Q.retry.length){ Q.list = Q.list.concat(Q.retry); Q.retry = []; Q.inRetry = true; }
+    else return endQuiz();
+  }
+  var it = Q.list[Q.pos], q = chapById(it.ch).quiz[it.idx];
+  var opts = []; for (var i=0;i<q.options.length;i++) opts.push({t:q.options[i], ok: i===q.answer});
+  opts = shuffle(opts); Q.opts = opts; Q.locked = false;
+  var qtext = esc(q.q).replace('___', '<span style="color:#e8590c">_____</span>');
+  var h = '<div class="prog"><div style="width:' + Math.round(100*Q.pos/Q.list.length) + '%"></div></div>';
+  h += '<div class="small">Sawal ' + (Q.pos+1) + ' / ' + Q.list.length + (Q.inRetry && Q.pos >= Q.firstLen ? ' (phir se)' : '') + '</div>';
+  h += '<div class="card"><div class="q">' + qtext + '</div>';
+  for (var j=0;j<opts.length;j++) h += '<button class="opt" id="o' + j + '" onclick="pickQ(' + j + ')">' + esc(opts[j].t) + '</button>';
+  h += '<div id="fb"></div></div><div id="nx"></div>';
+  if (Q.firstLen === undefined) Q.firstLen = Q.list.length;
+  show(h);
+}
+function pickQ(j){
+  if (Q.locked) return; Q.locked = true;
+  var it = Q.list[Q.pos], q = chapById(it.ch).quiz[it.idx], key = it.ch + '|' + it.idx, ok = Q.opts[j].ok;
+  for (var i=0;i<Q.opts.length;i++) if (Q.opts[i].ok) $('o'+i).className = 'opt right';
+  if (ok){ if (Q.pos < Q.firstLen) Q.score++; addStar(it.ch, 1); if (S.wrong[key]) { S.wrong[key]--; save(); }
+    $('fb').innerHTML = '<div class="fb ok">&#11088; ' + CHEER[Math.floor(Math.random()*CHEER.length)] + '</div>'; }
+  else { $('o'+j).className = 'opt wrong'; S.wrong[key] = (S.wrong[key]||0) + 1; save(); if (Q.pos < Q.firstLen) Q.retry.push(it);
+    $('fb').innerHTML = '<div class="fb no">Koi baat nahi! Sahi answer hara (green) wala hai. Teacher wala word yaad karo.' + (q.explain ? '<br>' + esc(q.explain) : '') + '</div>'; }
+  $('nx').innerHTML = '<button class="btn big" style="background:' + Q.color + '" onclick="Q.pos++;askQ()">Agla &#8594;</button>';
+}
+function endQuiz(){
+  var n = Q.firstLen; var sc = Q.score;
+  if (Q.chId && n >= 10){ var st = chapState(Q.chId); if (sc > st.best) st.best = sc; save(); }
+  var msg = sc === n ? 'Full marks! Super star!' : (sc >= n*0.7 ? 'Bahut badhiya! Galat wale phir se practice karo.' : 'Achha try! Seekho wale cards phir dekho, phir quiz.');
+  Q.firstLen = undefined;
+  show('<div class="card center"><div class="bigstar">&#127942;</div><div class="title">' + sc + ' / ' + n + '</div><div class="text">' + msg + '</div></div><button class="btn big" style="background:' + Q.color + '" onclick="goBack()">Wapas</button>');
+}
+
+/* ---------- spelling ---------- */
+var SP = null;
+function spell(id){ var c = chapById(id); SP = {id:id, list:shuffle(c.spell).slice(0,5), pos:0, color:c.color}; setTitle('Spelling', c.color); spellQ(); }
+function spellQ(){
+  if (SP.pos >= SP.list.length){ show('<div class="card center"><div class="bigstar">&#9999;&#65039;</div><div class="title">5 words ho gaye!</div><div class="text">Ab copy mein 1 baar likho.</div></div><button class="btn big" onclick="spell(SP.id)">Aur 5 words</button>'); return; }
+  var w = SP.list[SP.pos].word; var letters = w.replace(/[^a-zA-Z]/g,'').split('');
+  var extra = 'aeiourstln'; for (var k=0;k<2;k++) letters.push(extra.charAt(Math.floor(Math.random()*extra.length)));
+  SP.tiles = shuffle(letters); SP.built = []; SP.peek = false;
+  var h = '<div class="small">Word ' + (SP.pos+1) + ' / ' + SP.list.length + '</div><div class="card"><div class="q">Hint: ' + esc(SP.list[SP.pos].hint) + '</div>';
+  h += '<div class="slot" id="slot">&nbsp;</div><div id="tiles" class="center"></div><div id="sfb"></div></div>';
+  h += '<div class="row"><button class="btn half" style="background:#868e96" onclick="spellUndo()">&#9003; Mitao</button><button class="btn half" style="background:#f08c00" onclick="spellPeek()">Dekho (3 sec)</button></div>';
+  h += '<button class="btn big" style="background:#2b8a3e" onclick="spellCheck()">Check karo</button>';
+  show(h); drawTiles();
+}
+function drawTiles(){ var h = ''; for (var i=0;i<SP.tiles.length;i++){ var used = SP.built.indexOf(i) >= 0; h += '<button class="tile' + (used?' used':'') + '" onclick="spellTap(' + i + ')">' + SP.tiles[i] + '</button>'; }
+  $('tiles').innerHTML = h; var s = ''; for (var j=0;j<SP.built.length;j++) s += SP.tiles[SP.built[j]]; $('slot').innerHTML = s || '&nbsp;'; }
+function spellTap(i){ if (SP.built.indexOf(i) >= 0) return; SP.built.push(i); drawTiles(); }
+function spellUndo(){ SP.built.pop(); drawTiles(); }
+function spellPeek(){ var w = SP.list[SP.pos].word; $('slot').innerHTML = '<span style="color:#e8590c">' + esc(w) + '</span>'; SP.peek = true; setTimeout(function(){ drawTiles(); }, 3000); }
+function spellCheck(){ var s = ''; for (var j=0;j<SP.built.length;j++) s += SP.tiles[SP.built[j]];
+  var w = SP.list[SP.pos].word.replace(/[^a-zA-Z]/g,'');
+  if (s.toLowerCase() === w.toLowerCase()){ addStar(SP.id, SP.peek ? 0 : 1); $('sfb').innerHTML = '<div class="fb ok">&#11088; Sahi spelling! ' + esc(SP.list[SP.pos].word) + '</div>';
+    setTimeout(function(){ SP.pos++; spellQ(); }, 1300); }
+  else { $('sfb').innerHTML = '<div class="fb no">Thoda galat. Sahi: ' + esc(SP.list[SP.pos].word) + '. Mitao aur phir banao.</div>'; } }
+
+/* ---------- odd one out ---------- */
+function odd(id, i){
+  var c = chapById(id); setTitle('Odd one out', c.color);
+  if (i >= c.odd.length){ show('<div class="card center"><div class="bigstar">&#127881;</div><div class="title">Saare ho gaye!</div><div class="text">Yaad rakho: odd one out mein hamesha reason likho.</div></div><button class="btn big" onclick="odd(\'' + id + '\',0)">Phir se</button>'); return; }
+  var o = c.odd[i]; odd.cur = {id:id, i:i, step:1};
+  var h = '<div class="small">' + (i+1) + ' / ' + c.odd.length + '</div><div class="card"><div class="q">Kaun alag hai? (Which is the odd one out?)</div><div class="center">';
+  for (var k=0;k<o.items.length;k++) h += '<span class="item" id="it' + k + '" onclick="oddPick(' + k + ')">' + esc(o.items[k]) + '</span>';
+  h += '</div><div id="ofb"></div><div id="rs"></div></div><div id="onx"></div>'; show(h);
+}
+function oddPick(k){ var c = chapById(odd.cur.id), o = c.odd[odd.cur.i]; if (odd.cur.step !== 1) return;
+  if (k === o.odd){ $('it'+k).className = 'item right'; odd.cur.step = 2;
+    var rs = []; for (var r=0;r<o.reasons.length;r++) rs.push({t:o.reasons[r], ok:r===o.answer}); rs = shuffle(rs); odd.rs = rs;
+    var h = '<div class="fb ok">Sahi! Ab reason chuno: because ...</div>'; for (var j=0;j<rs.length;j++) h += '<button class="opt" id="r' + j + '" onclick="oddReason(' + j + ')">' + esc(rs[j].t) + '</button>';
+    $('rs').innerHTML = h; }
+  else { $('it'+k).className = 'item wrong'; $('ofb').innerHTML = '<div class="fb no">Socho! Teeno mein kaun alag hai?</div>'; } }
+function oddReason(j){ if (odd.cur.step !== 2) return; var ok = odd.rs[j].ok;
+  for (var i=0;i<odd.rs.length;i++) if (odd.rs[i].ok) $('r'+i).className = 'opt right';
+  if (ok){ addStar(odd.cur.id, 1); odd.cur.step = 3; $('onx').innerHTML = '<div class="fb ok">&#11088; Shabash! Reason bhi sahi.</div><button class="btn big" onclick="odd(\'' + odd.cur.id + '\',' + (odd.cur.i+1) + ')">Agla &#8594;</button>'; }
+  else { $('r'+j).className = 'opt wrong'; odd.cur.step = 3; $('onx').innerHTML = '<div class="fb no">Sahi reason hara (green) wala hai. 3 baar bolo.</div><button class="btn big" onclick="odd(\'' + odd.cur.id + '\',' + (odd.cur.i+1) + ')">Agla &#8594;</button>'; } }
+
+/* ---------- songs ---------- */
+function songs(id){ var c = chapById(id); setTitle('Gaana', c.color); var h = '';
+  for (var i=0;i<c.songs.length;i++){ var s = c.songs[i]; h += '<div class="card"><div class="small">Dhun: ' + esc(s.tune) + '</div><div class="song">'; for (var j=0;j<s.lines.length;j++) h += esc(s.lines[j]) + '<br>'; h += '</div></div>'; }
+  show(h + '<p class="small center">Papa ke saath taali bajake gaao. 3 baar.</p>'); }
+
+/* ---------- papa mode ---------- */
+function papa(id){ var c = chapById(id); setTitle('Papa mode', c.color); papa.r = {}; papa.id = id;
+  var h = '<div class="card small">Papa: sawal bolo, Jaivesh bole. Phir "Answer" dabao aur Sahi / Galat dabao. Galat wale kal phir poochho.</div>';
+  for (var i=0;i<c.oral.length;i++){ var o = c.oral[i];
+    h += '<div class="card"><div class="q">' + (i+1) + '. ' + esc(o.q) + '</div><div class="ans" id="pa' + i + '">' + esc(o.a) + '</div>';
+    h += '<button class="mini" style="background:#1c7ed6" onclick="$(\'pa' + i + '\').style.display=\'block\'">Answer</button><button class="mini" style="background:#2b8a3e" onclick="papaMark(' + i + ',1)">Sahi</button><button class="mini" style="background:#c92a2a" onclick="papaMark(' + i + ',0)">Galat</button> <span id="pm' + i + '"></span></div>'; }
+  h += '<div class="card" id="ptot"></div>'; show(h); papaTot(); }
+function papaMark(i, ok){ papa.r[i] = ok; $('pm'+i).innerHTML = ok ? '&#9989;' : '&#10060;'; if (ok) addStar(papa.id, 1); papaTot(); }
+function papaTot(){ var c = chapById(papa.id), s = 0, n = 0, wrong = []; for (var k in papa.r) if (papa.r.hasOwnProperty(k)){ n++; if (papa.r[k]) s++; else wrong.push(+k+1); }
+  $('ptot').innerHTML = '<div class="title">Score: ' + s + ' / ' + c.oral.length + '</div>' + (wrong.length ? '<div class="small">Kal phir poochho: sawal ' + wrong.join(', ') + '</div>' : '') +
+    '<div class="small">9 ya 10: super star. 7 ya 8: galat wale kal shuru mein. 6 ya kam: Seekho cards phir, phir quiz.</div>'; }
+
+showStars(); home();
+</script></body></html>
