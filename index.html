@@ -17,50 +17,73 @@
        songs : [{tune, lines:[...]}]
   4. New pictures: add an SVG string to PICS (viewBox 0 0 200 200) and use its name.
   5. Save the file and open it again. Progress (stars) is kept in this browser.
+  Version 2 (Dec 12): read-aloud, reward bar, quiz review, phone back button, bug fixes.
 -->
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jaivesh Tutor">
+<meta name="theme-color" content="#e8590c">
+<meta name="format-detection" content="telephone=no">
 <title>Jaivesh Tutor</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,Helvetica,Arial,sans-serif;background:#fff8ef;color:#1f2a44;-webkit-user-select:none;user-select:none}
-#top{background:#e8590c;color:#fff;padding:10px 12px;position:relative;min-height:52px}
-#top h1{margin:0;font-size:20px;line-height:32px;padding-left:52px;padding-right:80px}
-#back{position:absolute;left:8px;top:9px;width:40px;height:34px;border:0;border-radius:10px;background:rgba(255,255,255,.25);color:#fff;font-size:22px}
-#stars{position:absolute;right:10px;top:13px;font-size:18px;font-weight:bold}
-#main{padding:12px;max-width:640px;margin:0 auto}
-.btn{display:block;width:100%;border:0;border-radius:16px;padding:16px 14px;margin:0 0 12px 0;font-size:20px;font-weight:bold;color:#fff;background:#1c7ed6;text-align:left}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Avenir Next","Trebuchet MS",-apple-system,Helvetica,Arial,sans-serif;background:#fff8ef;color:#1f2a44;-webkit-user-select:none;user-select:none}
+button,.tab,.item,.tile{cursor:pointer;touch-action:manipulation;font-family:inherit}
+button:active,.tab:active,.item:active{-webkit-transform:scale(.97);transform:scale(.97)}
+#top{background:#e8590c;color:#fff;padding:10px 12px;position:relative;min-height:56px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+#top h1{margin:0;font-size:21px;line-height:36px;padding-left:52px;padding-right:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#back{position:absolute;left:8px;top:10px;width:44px;height:36px;border:0;border-radius:12px;background:rgba(255,255,255,.28);color:#fff;font-size:24px;line-height:36px;padding:0}
+#stars{position:absolute;right:8px;top:12px;font-size:19px;font-weight:bold;background:rgba(255,255,255,.25);border-radius:16px;padding:4px 10px}
+#stars.pop{-webkit-animation:pop .6s;animation:pop .6s}
+@-webkit-keyframes pop{0%{-webkit-transform:scale(1)}40%{-webkit-transform:scale(1.5)}100%{-webkit-transform:scale(1)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+#main{padding:12px 12px 40px;max-width:640px;margin:0 auto}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:16px 14px;margin:0 0 12px 0;font-size:20px;font-weight:bold;color:#fff;background:#1c7ed6;text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 .btn.big{font-size:22px;padding:20px}
-.btn small{display:block;font-size:14px;font-weight:normal;opacity:.9;margin-top:3px}
+.btn.center{text-align:center}
+.btn small{display:block;font-size:15px;font-weight:normal;opacity:.95;margin-top:4px}
+.btn .ic{float:right;font-size:30px;line-height:30px;margin-left:8px}
 .tabs{margin:0 0 12px 0;white-space:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tab{display:inline-block;border:2px solid #e8590c;background:#fff;color:#e8590c;border-radius:20px;padding:8px 16px;margin-right:8px;font-size:17px;font-weight:bold}
 .tab.on{background:#e8590c;color:#fff}
-.card{background:#fff;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.card{background:#fff;border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.hero{background:#fff3e0;border:2px solid #ffd8a8}
 .pic{text-align:center}.pic svg{width:220px;height:220px;max-width:100%}
 .emoji{font-size:90px;text-align:center}
 .title{font-size:24px;font-weight:bold;margin:6px 0}
-.text{font-size:21px;line-height:1.4;color:#0b5f1c;font-weight:bold}
+.label{display:inline-block;font-size:14px;font-weight:bold;color:#fff;background:#2b8a3e;border-radius:8px;padding:2px 8px;margin-top:6px}
+.text{font-size:21px;line-height:1.45;color:#0b5f1c;font-weight:bold;margin-top:6px}
 .q{font-size:22px;line-height:1.35;font-weight:bold;margin-bottom:12px}
-.opt{display:block;width:100%;border:3px solid #339af0;background:#e7f5ff;color:#1f2a44;border-radius:14px;padding:14px;margin:0 0 10px 0;font-size:19px;text-align:left;font-weight:bold}
+.opt{display:block;width:100%;border:3px solid #339af0;background:#e7f5ff;color:#1f2a44;border-radius:16px;padding:14px;margin:0 0 10px 0;font-size:19px;text-align:left;font-weight:bold;line-height:1.3}
 .opt.right{background:#d3f9d8;border-color:#2b8a3e}.opt.wrong{background:#ffe3e3;border-color:#c92a2a}
-.fb{font-size:20px;font-weight:bold;padding:10px;border-radius:12px;margin:8px 0}
+.opt.dim{opacity:.55}
+.fb{font-size:20px;font-weight:bold;padding:10px;border-radius:12px;margin:8px 0;line-height:1.35}
 .fb.ok{background:#d3f9d8;color:#2b8a3e}.fb.no{background:#fff3bf;color:#a61e4d}
 .row{overflow:hidden;margin-top:6px}.half{float:left;width:48%;margin-right:4%}.half:last-child{margin-right:0}
-.prog{height:14px;background:#ffe8cc;border-radius:7px;overflow:hidden;margin-bottom:10px}.prog div{height:14px;background:#fab005}
-.tile{display:inline-block;min-width:46px;height:52px;line-height:52px;margin:4px;border-radius:10px;background:#ffd43b;font-size:26px;font-weight:bold;text-align:center;border:0;color:#1f2a44;padding:0 8px}
+.prog{height:14px;background:#ffe8cc;border-radius:7px;overflow:hidden;margin-bottom:10px}.prog div{height:14px;background:#fab005;border-radius:7px}
+.tile{display:inline-block;min-width:48px;height:54px;line-height:54px;margin:4px;border-radius:12px;background:#ffd43b;font-size:28px;font-weight:bold;text-align:center;border:0;color:#1f2a44;padding:0 8px;box-shadow:0 3px 0 #f59f00}
 .tile.used{visibility:hidden}
-.slot{min-height:60px;border:3px dashed #adb5bd;border-radius:12px;padding:4px;margin:10px 0;font-size:30px;letter-spacing:3px;text-align:center;line-height:52px;font-weight:bold}
-.item{display:inline-block;width:30%;margin:1.5%;padding:16px 4px;border-radius:14px;border:3px solid #7048e8;background:#f3f0ff;font-size:19px;font-weight:bold;text-align:center;vertical-align:top}
+.slot{min-height:64px;border:3px dashed #adb5bd;border-radius:14px;padding:4px;margin:10px 0;text-align:center;line-height:52px}
+.box{display:inline-block;width:34px;height:46px;line-height:46px;margin:2px;border-bottom:4px solid #868e96;font-size:28px;font-weight:bold;vertical-align:middle}
+.box.f{border-bottom-color:#2b8a3e;color:#1f2a44}
+.item{display:inline-block;width:30%;margin:1.5%;padding:16px 4px;border-radius:16px;border:3px solid #7048e8;background:#f3f0ff;font-size:19px;font-weight:bold;text-align:center;vertical-align:top}
 .item.right{background:#d3f9d8;border-color:#2b8a3e}.item.wrong{background:#ffe3e3;border-color:#c92a2a}
 .song{font-size:23px;line-height:1.6;font-weight:bold;color:#7048e8}
-.small{font-size:15px;color:#495057}
+.small{font-size:15px;color:#495057;line-height:1.4}
 .ans{display:none;font-size:19px;color:#0b5f1c;font-weight:bold;margin:8px 0}
-.mini{display:inline-block;border:0;border-radius:10px;padding:10px 14px;margin:4px 6px 0 0;font-size:17px;font-weight:bold;color:#fff}
+.mini{display:inline-block;border:0;border-radius:12px;padding:11px 15px;margin:6px 6px 0 0;font-size:17px;font-weight:bold;color:#fff}
+.mini.on{box-shadow:0 0 0 3px #1f2a44}
+.say{display:inline-block;border:0;border-radius:20px;padding:7px 14px;margin:4px 0 6px;font-size:17px;font-weight:bold;color:#fff;background:#1098ad}
 .center{text-align:center}
 .bigstar{font-size:70px;text-align:center}
-</style></head><body>
-<div id="top"><button id="back" onclick="goBack()">&#8592;</button><h1 id="ttl">Jaivesh Tutor</h1><div id="stars"></div></div>
+.reward{height:22px;background:#ffe8cc;border-radius:11px;overflow:hidden;margin:8px 0 4px}.reward div{height:22px;background:#fab005;border-radius:11px}
+.rev{border-left:5px solid #c92a2a;padding:6px 10px;margin:8px 0;background:#fff5f5;border-radius:8px;text-align:left}
+.rev b{color:#2b8a3e}
+</style></head><body ontouchstart="">
+<div id="top"><button id="back" onclick="goBack()" aria-label="Back">&#8592;</button><h1 id="ttl">Jaivesh Tutor</h1><div id="stars"></div></div>
 <div id="main"></div>
 <script>
 /* === PICTURES (SVG, viewBox 0 0 200 200) === */
@@ -1367,64 +1390,116 @@ var APP_DATA = {
 
 /* ---------- app code (ES5 only, works on old iPhone Safari) ---------- */
 var KEY = 'jaivesh_tutor_v1';
+var EXAM_DATE = '2026-12-16';
+var REWARD_EVERY = 10;
 var S = load();
 var stack = [];
 var curSubject = null;
-function load(){ try { var s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch(e){} return {total:0, chap:{}, wrong:{}}; }
+var screenNo = 0;      /* changes on every new screen; timers check it */
+var shownAt = 0;       /* time the screen was drawn (stops accidental double taps) */
+
+function load(){
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch(e){ s = null; }
+  if (!s || typeof s !== 'object' || s instanceof Array) s = {};
+  if (typeof s.total !== 'number' || !(s.total >= 0)) s.total = 0;
+  if (!s.chap || typeof s.chap !== 'object') s.chap = {};
+  if (!s.wrong || typeof s.wrong !== 'object') s.wrong = {};
+  if (!s.learnDay || typeof s.learnDay !== 'object') s.learnDay = {};
+  return s;
+}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} showStars(); }
-function chapState(id){ if (!S.chap[id]) S.chap[id] = {stars:0, best:0}; return S.chap[id]; }
-function addStar(id, n){ n = n || 1; S.total += n; chapState(id).stars += n; save(); }
-function showStars(){ document.getElementById('stars').innerHTML = '&#11088; ' + S.total; }
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function chapState(id){ if (!S.chap[id] || typeof S.chap[id] !== 'object') S.chap[id] = {stars:0, best:0}; return S.chap[id]; }
+function addStar(id, n){ if (n === undefined) n = 1; if (n <= 0) return; S.total += n; chapState(id).stars += n; save(); popStars(); }
+function showStars(){ $('stars').innerHTML = '&#11088; ' + S.total; }
+function popStars(){ var el = $('stars'); el.className = ''; void el.offsetWidth; el.className = 'pop'; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function $(id){ return document.getElementById(id); }
 function shuffle(a){ a = a.slice(0); for (var i = a.length-1; i > 0; i--){ var j = Math.floor(Math.random()*(i+1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function chapById(id){ for (var i=0;i<APP_DATA.chapters.length;i++) if (APP_DATA.chapters[i].id===id) return APP_DATA.chapters[i]; return null; }
-function setTitle(t, color){ $('ttl').innerHTML = esc(t); $('top').style.background = color || '#e8590c'; $('back').style.visibility = stack.length ? 'visible' : 'hidden'; }
-function show(html){ $('main').innerHTML = html; window.scrollTo(0,0); }
-function go(fn, args){ stack.push({fn:fn, args:args}); fn.apply(null, args || []); }
-function goBack(){ stack.pop(); if (!stack.length){ stack = []; home(); return; } var t = stack.pop(); go(t.fn, t.args); }
+function setTitle(t, color){ $('ttl').innerHTML = esc(t); $('top').style.background = color || '#e8590c'; $('back').style.visibility = stack.length > 1 ? 'visible' : 'hidden'; }
+function show(html){ stopTalk(); screenNo++; shownAt = now(); $('main').innerHTML = html; window.scrollTo(0,0); }
+function now(){ return new Date().getTime(); }
+function tooSoon(){ return now() - shownAt < 350; }
+function later(fn, ms){ var my = screenNo; setTimeout(function(){ if (my === screenNo) fn(); }, ms); }
+function today(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+function seeBottom(id){ var el = $(id); if (el && el.scrollIntoView) { try { el.scrollIntoView(false); } catch(e){} } }
+
+/* ---------- screens and the back button (also phone back / swipe) ---------- */
+var useHist = !!(window.history && history.pushState);
+var ignorePop = 0;
+function go(fn, args){ stack.push({fn:fn, args:args}); if (useHist) { try { history.pushState({d:stack.length}, ''); } catch(e){ useHist = false; } } fn.apply(null, args || []); }
+function goBack(){ if (stack.length <= 1){ home(); return; } if (useHist){ ignorePop++; try { history.back(); } catch(e){ ignorePop--; } } backStep(); }
+function backStep(){ stack.pop(); if (stack.length <= 1){ home(); return; } var t = stack[stack.length-1]; t.fn.apply(null, t.args || []); }
+window.onpopstate = function(){ if (ignorePop > 0){ ignorePop--; return; } if (stack.length > 1) backStep(); };
 function picHtml(o){ if (o.pic && PICS[o.pic]) return '<div class="pic">' + PICS[o.pic] + '</div>'; if (o.emoji) return '<div class="emoji">' + o.emoji + '</div>'; return ''; }
 var CHEER = ['Shabash!', 'Wah! Super star!', 'Ekdum sahi!', 'Bahut badhiya!', 'Kamaal kar diya!'];
+function cheer(){ return CHEER[Math.floor(Math.random()*CHEER.length)]; }
+
+/* ---------- read aloud (uses the phone's own voice, works offline on iPhone) ---------- */
+var TTS = { ok: !!(window.speechSynthesis && window.SpeechSynthesisUtterance), voice: null, texts: [] };
+function pickVoice(){ if (!TTS.ok) return; var v = []; try { v = speechSynthesis.getVoices() || []; } catch(e){}
+  var best = null; for (var i=0;i<v.length;i++){ var l = (v[i].lang || '').toLowerCase().replace('_','-'); if (l === 'en-in'){ best = v[i]; break; } if (!best && l.indexOf('en') === 0) best = v[i]; } TTS.voice = best; }
+if (TTS.ok){ pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch(e){} }
+function talk(t){ if (!TTS.ok) return; try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/_{2,}/g, ' blank ')); u.rate = 0.85; u.pitch = 1.05; u.lang = 'en-IN'; if (TTS.voice) u.voice = TTS.voice; speechSynthesis.speak(u); } catch(e){} }
+function stopTalk(){ TTS.texts = []; if (TTS.ok){ try { speechSynthesis.cancel(); } catch(e){} } }
+function sayBtn(text, label){ if (!TTS.ok) return ''; TTS.texts.push(text); return '<button class="say" onclick="talk(TTS.texts[' + (TTS.texts.length-1) + '])">&#128266; ' + (label || 'Suno') + '</button>'; }
+/* sayBtn must be built after show() resets TTS.texts, so screens call render(html-builder) */
+function render(build){ stopTalk(); var h = build(); screenNo++; shownAt = now(); $('main').innerHTML = h; window.scrollTo(0,0); }
 
 /* ---------- home ---------- */
 function subjects(){ var out = []; for (var i=0;i<APP_DATA.chapters.length;i++){ var s = APP_DATA.chapters[i].subject; if (out.indexOf(s) < 0) out.push(s); } return out; }
+function pickSubject(i){ curSubject = subjects()[i]; home(); }
+function daysLeft(){ var p = EXAM_DATE.split('-'); var e = new Date(+p[0], +p[1]-1, +p[2]); var t = new Date(); t = new Date(t.getFullYear(), t.getMonth(), t.getDate()); return Math.round((e.getTime() - t.getTime()) / 86400000); }
 function home(){
-  stack = [{fn:home}]; setTitle('Jaivesh Tutor'); $('back').style.visibility = 'hidden';
+  stack = [{fn:home}]; setTitle('Jaivesh Tutor');
   var subs = subjects(); if (!curSubject || subs.indexOf(curSubject) < 0) curSubject = subs[0];
-  var h = '<div class="tabs">';
-  for (var i=0;i<subs.length;i++) h += '<span class="tab' + (subs[i]===curSubject?' on':'') + '" onclick="curSubject=\'' + esc(subs[i]) + '\';home()">' + esc(subs[i]) + '</span>';
-  h += '</div><button class="btn big" style="background:#f08c00" onclick="go(revision)">Aaj ki revision<small>5 sawal, sab chapters mix</small></button>';
+  var have = S.total % REWARD_EVERY, rewards = Math.floor(S.total / REWARD_EVERY), dl = daysLeft();
+  var h = '<div class="card hero"><div class="title">Namaste Jaivesh! &#128075;</div>';
+  if (dl > 0) h += '<div class="small"><b>Exam: ' + dl + ' din baaki.</b> Roz thoda, khel khel mein!</div>';
+  else if (dl === 0) h += '<div class="small"><b>Aaj exam hai. All the best!</b> &#128170;</div>';
+  h += '<div class="reward"><div style="width:' + Math.round(100*have/REWARD_EVERY) + '%"></div></div>';
+  h += '<div class="small">Agla reward: ' + have + ' / ' + REWARD_EVERY + ' stars' + (rewards ? ' &middot; ab tak ' + rewards + ' reward &#127873;' : '') + '</div></div>';
+  if (subs.length > 1){ h += '<div class="tabs">'; for (var i=0;i<subs.length;i++) h += '<span class="tab' + (subs[i]===curSubject?' on':'') + '" onclick="pickSubject(' + i + ')">' + esc(subs[i]) + '</span>'; h += '</div>'; }
+  h += '<button class="btn big" style="background:#f08c00" onclick="go(revision)"><span class="ic">&#128293;</span>Aaj ki revision<small>5 sawal, sab chapters mix, galat wale pehle</small></button>';
   for (var j=0;j<APP_DATA.chapters.length;j++){ var c = APP_DATA.chapters[j]; if (c.subject !== curSubject) continue;
     var st = chapState(c.id);
     h += '<button class="btn big" style="background:' + c.color + '" onclick="go(chapter,[\'' + c.id + '\'])">' + esc(c.title) + '<small>&#11088; ' + st.stars + ' stars &middot; best quiz ' + st.best + '/10</small></button>'; }
-  h += '<p class="small center">Offline app. Progress isi phone ke browser mein save hota hai.</p>';
+  h += '<p class="small center">Internet ke bina bhi chalta hai. Stars isi phone ke browser mein save hote hain.</p>';
   show(h);
 }
 function chapter(id){
   var c = chapById(id); setTitle(c.short || c.title, c.color);
-  var h = '<div class="card"><div class="title">' + esc(c.title) + '</div><div class="small">Har activity 1 minute ki. Beech mein break: paani, 5 jump, high five!</div></div>';
-  if (c.learn.length) h += '<button class="btn" style="background:#2b8a3e" onclick="go(learn,[\'' + id + '\',0])">1. Seekho (Learn)<small>' + c.learn.length + ' picture cards</small></button>';
-  if (c.quiz.length) h += '<button class="btn" style="background:#1c7ed6" onclick="go(quiz,[\'' + id + '\'])">2. Quiz<small>10 sawal, stars jeeto</small></button>';
-  if (c.spell.length) h += '<button class="btn" style="background:#f08c00" onclick="go(spell,[\'' + id + '\'])">3. Spelling<small>letters tap karke word banao</small></button>';
-  if (c.odd.length) h += '<button class="btn" style="background:#7048e8" onclick="go(odd,[\'' + id + '\',0])">4. Odd one out<small>kaun alag hai aur kyun?</small></button>';
-  if (c.songs.length) h += '<button class="btn" style="background:#e64980" onclick="go(songs,[\'' + id + '\'])">5. Gaana<small>gaa ke yaad karo</small></button>';
-  if (c.oral.length) h += '<button class="btn" style="background:#495057" onclick="go(papa,[\'' + id + '\'])">Papa mode<small>oral sawal aur sahi answer</small></button>';
+  var st = chapState(id);
+  var h = '<div class="card"><div class="title">' + esc(c.title) + '</div><div class="small">&#11088; ' + st.stars + ' stars &middot; best quiz ' + st.best + '/10<br>Har activity 1 minute ki. Beech mein break: paani, 5 jump, high five!</div></div>';
+  if (c.learn.length) h += '<button class="btn" style="background:#2b8a3e" onclick="go(learn,[\'' + id + '\',0])"><span class="ic">&#128218;</span>1. Seekho (Learn)<small>' + c.learn.length + ' picture cards</small></button>';
+  if (c.quiz.length) h += '<button class="btn" style="background:#1c7ed6" onclick="go(quiz,[\'' + id + '\'])"><span class="ic">&#10067;</span>2. Quiz<small>' + Math.min(10, c.quiz.length) + ' sawal, stars jeeto</small></button>';
+  if (c.spell.length) h += '<button class="btn" style="background:#f08c00" onclick="go(spell,[\'' + id + '\'])"><span class="ic">&#9999;&#65039;</span>3. Spelling<small>letters tap karke word banao</small></button>';
+  if (c.odd.length) h += '<button class="btn" style="background:#7048e8" onclick="go(odd,[\'' + id + '\',0])"><span class="ic">&#129300;</span>4. Odd one out<small>kaun alag hai aur kyun?</small></button>';
+  if (c.songs.length) h += '<button class="btn" style="background:#e64980" onclick="go(songs,[\'' + id + '\'])"><span class="ic">&#127925;</span>5. Gaana<small>gaa ke yaad karo</small></button>';
+  if (c.oral.length) h += '<button class="btn" style="background:#495057" onclick="go(papa,[\'' + id + '\'])"><span class="ic">&#128104;</span>Papa mode<small>oral sawal aur sahi answer</small></button>';
   show(h);
 }
 
 /* ---------- learn ---------- */
-function learn(id, i){
+function learn(id, i, fwd){
   var c = chapById(id); setTitle('Seekho', c.color);
-  if (i > 0 && i % 3 === 0 && !learn.breakShown){ learn.breakShown = true;
-    show('<div class="card center"><div class="bigstar">&#127881;</div><div class="title">Break time!</div><div class="text">Paani piyo, 5 jump karo, Papa ko high five!</div></div><button class="btn big" style="background:#2b8a3e" onclick="learn(\'' + id + '\',' + i + ')">Aage chalo &#8594;</button>');
+  if (i < 0) i = 0;
+  if (fwd && i > 0 && i % 3 === 0 && i < c.learn.length){
+    show('<div class="card center"><div class="bigstar">&#127881;</div><div class="title">Break time!</div><div class="text">Paani piyo, 5 jump karo, Papa ko high five!</div></div><button class="btn big center" style="background:#2b8a3e" onclick="learn(\'' + id + '\',' + i + ')">Aage chalo &#8594;</button>');
     return; }
-  learn.breakShown = false;
-  if (i >= c.learn.length){ addStar(id, 2); show('<div class="card center"><div class="bigstar">&#11088;&#11088;</div><div class="title">Saare cards ho gaye!</div><div class="text">2 stars mile. Ab Quiz khelo.</div></div><button class="btn big" onclick="stack.pop();go(quiz,[\'' + id + '\'])">Quiz khelo &#8594;</button>'); return; }
+  if (i >= c.learn.length){
+    var key = id + '|' + today(), got = !S.learnDay[key];
+    if (got){ S.learnDay = {}; S.learnDay[key] = 1; addStar(id, 2); }
+    show('<div class="card center"><div class="bigstar">' + (got ? '&#11088;&#11088;' : '&#127881;') + '</div><div class="title">Saare cards ho gaye!</div><div class="text">' + (got ? '2 stars mile. ' : 'Aaj ke 2 stars mil chuke. ') + 'Ab Quiz khelo.</div></div><button class="btn big center" onclick="stack.pop();go(quiz,[\'' + id + '\'])">Quiz khelo &#8594;</button><button class="btn center" style="background:#868e96" onclick="learn(\'' + id + '\',0)">Cards phir se dekho</button>');
+    return; }
   var L = c.learn[i];
-  var h = '<div class="prog"><div style="width:' + Math.round(100*(i+1)/c.learn.length) + '%"></div></div><div class="card">' + picHtml(L) + '<div class="title">' + esc(L.title) + '</div><div class="text">' + esc(L.text) + '</div></div>';
-  h += '<button class="btn" id="say" style="background:#e64980" onclick="sayTap()">3 baar bolo: <span id="sayn">0</span>/3</button>';
-  h += '<div class="row"><button class="btn half" style="background:#868e96" onclick="learn(\'' + id + '\',' + Math.max(0,i-1) + ')">&#8592; Peeche</button><button class="btn half" style="background:#2b8a3e" onclick="learn(\'' + id + '\',' + (i+1) + ')">Aage &#8594;</button></div>';
-  show(h); learn.say = 0;
+  render(function(){
+    var h = '<div class="small">Card ' + (i+1) + ' / ' + c.learn.length + '</div><div class="prog"><div style="width:' + Math.round(100*(i+1)/c.learn.length) + '%"></div></div><div class="card">' + picHtml(L) + '<div class="title">' + esc(L.title) + '</div><span class="label">Teacher wala answer</span><div class="text">' + esc(L.text) + '</div>' + sayBtn(L.title + '. ' + L.text) + '</div>';
+    h += '<button class="btn center" id="say" style="background:#e64980" onclick="sayTap()">3 baar bolo: <span id="sayn">0</span>/3 &#128079;</button>';
+    h += '<div class="row">' + (i > 0 ? '<button class="btn half center" style="background:#868e96" onclick="learn(\'' + id + '\',' + (i-1) + ')">&#8592; Peeche</button>' : '<button class="btn half center" style="background:#ced4da" disabled>&#8592; Peeche</button>') + '<button class="btn half center" style="background:#2b8a3e" onclick="learn(\'' + id + '\',' + (i+1) + ',1)">Aage &#8594;</button></div>';
+    return h; });
+  learn.say = 0;
 }
 function sayTap(){ learn.say = (learn.say||0) + 1; if (learn.say > 3) return; $('sayn').innerHTML = learn.say; if (learn.say === 3){ $('say').style.background = '#2b8a3e'; $('say').innerHTML = 'Shabash! &#11088;'; } }
 
@@ -1434,14 +1509,15 @@ function quiz(id){ var c = chapById(id); var list = []; for (var i=0;i<c.quiz.le
   startQuiz(shuffle(list).slice(0,10), c.color, 'Quiz', id); }
 function revision(){
   var wrong = [], all = [];
-  for (var k in S.wrong) if (S.wrong.hasOwnProperty(k) && S.wrong[k] > 0){ var p = k.split('|'); if (chapById(p[0]) && chapById(p[0]).quiz[+p[1]]) wrong.push({ch:p[0], idx:+p[1]}); }
+  for (var k in S.wrong) if (S.wrong.hasOwnProperty(k) && S.wrong[k] > 0){ var p = k.split('|'); var c0 = chapById(p[0]); if (c0 && c0.quiz[+p[1]]) wrong.push({ch:p[0], idx:+p[1]}); }
   for (var j=0;j<APP_DATA.chapters.length;j++){ var c = APP_DATA.chapters[j]; for (var i=0;i<c.quiz.length;i++) all.push({ch:c.id, idx:i}); }
   var pick = shuffle(wrong).slice(0,3); all = shuffle(all);
   for (var a=0; a<all.length && pick.length<5; a++){ var dup = false; for (var b=0;b<pick.length;b++) if (pick[b].ch===all[a].ch && pick[b].idx===all[a].idx) dup = true; if (!dup) pick.push(all[a]); }
   startQuiz(shuffle(pick), '#f08c00', 'Aaj ki revision', null);
 }
-function startQuiz(list, color, name, chId){ Q = {list:list, pos:0, score:0, color:color, name:name, chId:chId, retry:[], done:false}; setTitle(name, color); askQ(); }
+function startQuiz(list, color, name, chId){ Q = {list:list, pos:0, score:0, color:color, name:name, chId:chId, retry:[], firstLen:list.length, missed:[], inRetry:false}; setTitle(name, color); askQ(); }
 function askQ(){
+  setTitle(Q.name, Q.color);
   if (Q.pos >= Q.list.length){
     if (Q.retry.length){ Q.list = Q.list.concat(Q.retry); Q.retry = []; Q.inRetry = true; }
     else return endQuiz();
@@ -1449,94 +1525,123 @@ function askQ(){
   var it = Q.list[Q.pos], q = chapById(it.ch).quiz[it.idx];
   var opts = []; for (var i=0;i<q.options.length;i++) opts.push({t:q.options[i], ok: i===q.answer});
   opts = shuffle(opts); Q.opts = opts; Q.locked = false;
-  var qtext = esc(q.q).replace('___', '<span style="color:#e8590c">_____</span>');
-  var h = '<div class="prog"><div style="width:' + Math.round(100*Q.pos/Q.list.length) + '%"></div></div>';
-  h += '<div class="small">Sawal ' + (Q.pos+1) + ' / ' + Q.list.length + (Q.inRetry && Q.pos >= Q.firstLen ? ' (phir se)' : '') + '</div>';
-  h += '<div class="card"><div class="q">' + qtext + '</div>';
-  for (var j=0;j<opts.length;j++) h += '<button class="opt" id="o' + j + '" onclick="pickQ(' + j + ')">' + esc(opts[j].t) + '</button>';
-  h += '<div id="fb"></div></div><div id="nx"></div>';
-  if (Q.firstLen === undefined) Q.firstLen = Q.list.length;
-  show(h);
+  render(function(){
+    var qtext = esc(q.q).replace('___', '<span style="color:#e8590c">_____</span>');
+    var again = Q.pos >= Q.firstLen;
+    var h = '<div class="prog"><div style="width:' + Math.round(100*Q.pos/Q.list.length) + '%"></div></div>';
+    h += '<div class="small">Sawal ' + (Q.pos+1) + ' / ' + Q.list.length + (again ? ' &middot; <b>phir se try</b>' : '') + ' &middot; &#11088; ' + Q.score + '</div>';
+    h += '<div class="card"><div class="q">' + qtext + '</div>' + sayBtn(q.q) ;
+    for (var j=0;j<opts.length;j++) h += '<button class="opt" id="o' + j + '" onclick="pickQ(' + j + ')">' + esc(opts[j].t) + '</button>';
+    h += '<div id="fb"></div></div><div id="nx"></div>';
+    return h; });
 }
 function pickQ(j){
-  if (Q.locked) return; Q.locked = true;
-  var it = Q.list[Q.pos], q = chapById(it.ch).quiz[it.idx], key = it.ch + '|' + it.idx, ok = Q.opts[j].ok;
-  for (var i=0;i<Q.opts.length;i++) if (Q.opts[i].ok) $('o'+i).className = 'opt right';
-  if (ok){ if (Q.pos < Q.firstLen) Q.score++; addStar(it.ch, 1); if (S.wrong[key]) { S.wrong[key]--; save(); }
-    $('fb').innerHTML = '<div class="fb ok">&#11088; ' + CHEER[Math.floor(Math.random()*CHEER.length)] + '</div>'; }
-  else { $('o'+j).className = 'opt wrong'; S.wrong[key] = (S.wrong[key]||0) + 1; save(); if (Q.pos < Q.firstLen) Q.retry.push(it);
-    $('fb').innerHTML = '<div class="fb no">Koi baat nahi! Sahi answer hara (green) wala hai. Teacher wala word yaad karo.' + (q.explain ? '<br>' + esc(q.explain) : '') + '</div>'; }
-  $('nx').innerHTML = '<button class="btn big" style="background:' + Q.color + '" onclick="Q.pos++;askQ()">Agla &#8594;</button>';
+  if (!Q || Q.locked || tooSoon()) return; Q.locked = true;
+  var it = Q.list[Q.pos], q = chapById(it.ch).quiz[it.idx], key = it.ch + '|' + it.idx, ok = Q.opts[j].ok, first = Q.pos < Q.firstLen;
+  for (var i=0;i<Q.opts.length;i++){ if (Q.opts[i].ok) $('o'+i).className = 'opt right'; else if (i !== j) $('o'+i).className = 'opt dim'; }
+  if (ok){ if (first) Q.score++; addStar(it.ch, 1); if (S.wrong[key]) { S.wrong[key]--; if (S.wrong[key] <= 0) delete S.wrong[key]; save(); }
+    $('fb').innerHTML = '<div class="fb ok">&#11088; ' + cheer() + '</div>'; }
+  else { $('o'+j).className = 'opt wrong'; S.wrong[key] = (S.wrong[key]||0) + 1; save();
+    if (first){ Q.retry.push(it); Q.missed.push(it); }
+    $('fb').innerHTML = '<div class="fb no">Koi baat nahi! Sahi answer hara (green) wala hai. Teacher wala word yaad karo, 3 baar bolo.' + (q.explain ? '<br>' + esc(q.explain) : '') + '</div>'; }
+  var last = Q.pos + 1 >= Q.list.length && !Q.retry.length;
+  $('nx').innerHTML = '<button class="btn big center" style="background:' + Q.color + '" onclick="nextQ()">' + (last ? 'Result dekho &#127942;' : 'Agla &#8594;') + '</button>';
+  shownAt = now(); seeBottom('nx');
 }
+function nextQ(){ if (!Q || !Q.locked || tooSoon()) return; Q.pos++; askQ(); }
 function endQuiz(){
-  var n = Q.firstLen; var sc = Q.score;
-  if (Q.chId && n >= 10){ var st = chapState(Q.chId); if (sc > st.best) st.best = sc; save(); }
-  var msg = sc === n ? 'Full marks! Super star!' : (sc >= n*0.7 ? 'Bahut badhiya! Galat wale phir se practice karo.' : 'Achha try! Seekho wale cards phir dekho, phir quiz.');
-  Q.firstLen = undefined;
-  show('<div class="card center"><div class="bigstar">&#127942;</div><div class="title">' + sc + ' / ' + n + '</div><div class="text">' + msg + '</div></div><button class="btn big" style="background:' + Q.color + '" onclick="goBack()">Wapas</button>');
+  var n = Q.firstLen, sc = Q.score;
+  if (Q.chId && n >= Math.min(10, chapById(Q.chId).quiz.length)){ var st = chapState(Q.chId); if (sc > st.best){ st.best = sc; save(); } }
+  var msg = sc === n ? 'Full marks! Super star!' : (sc >= n*0.7 ? 'Bahut badhiya! Galat wale neeche dekho aur 3 baar bolo.' : 'Achha try! Neeche wale answers yaad karo, phir Seekho cards dekho.');
+  render(function(){
+    var h = '<div class="card center"><div class="bigstar">' + (sc === n ? '&#127942;' : '&#127775;') + '</div><div class="title">' + sc + ' / ' + n + '</div><div class="text">' + msg + '</div></div>';
+    if (Q.missed.length){ h += '<div class="card"><div class="title">Yaad karo (teacher wale answer)</div>';
+      for (var i=0;i<Q.missed.length;i++){ var m = chapById(Q.missed[i].ch).quiz[Q.missed[i].idx]; h += '<div class="rev"><div>' + esc(m.q) + '</div><b>' + esc(m.options[m.answer]) + '</b></div>'; }
+      h += '</div>'; }
+    h += '<button class="btn big center" style="background:' + Q.color + '" onclick="againQuiz()">Phir se khelo &#128257;</button><button class="btn center" style="background:#868e96" onclick="goBack()">Wapas</button>';
+    return h; });
 }
+function againQuiz(){ if (Q.chId) quiz(Q.chId); else revision(); }
 
 /* ---------- spelling ---------- */
 var SP = null;
-function spell(id){ var c = chapById(id); SP = {id:id, list:shuffle(c.spell).slice(0,5), pos:0, color:c.color}; setTitle('Spelling', c.color); spellQ(); }
+function spell(id){ var c = chapById(id); SP = {id:id, list:shuffle(c.spell).slice(0,5), pos:0, color:c.color, got:0}; setTitle('Spelling', c.color); spellQ(); }
 function spellQ(){
-  if (SP.pos >= SP.list.length){ show('<div class="card center"><div class="bigstar">&#9999;&#65039;</div><div class="title">5 words ho gaye!</div><div class="text">Ab copy mein 1 baar likho.</div></div><button class="btn big" onclick="spell(SP.id)">Aur 5 words</button>'); return; }
+  setTitle('Spelling', SP.color);
+  if (SP.pos >= SP.list.length){ show('<div class="card center"><div class="bigstar">&#9999;&#65039;</div><div class="title">' + SP.list.length + ' words ho gaye!</div><div class="text">' + SP.got + ' stars mile. Ab copy mein har word 1 baar likho.</div></div><button class="btn big center" style="background:' + SP.color + '" onclick="spell(SP.id)">Aur 5 words</button><button class="btn center" style="background:#868e96" onclick="goBack()">Wapas</button>'); return; }
   var w = SP.list[SP.pos].word; var letters = w.replace(/[^a-zA-Z]/g,'').split('');
   var extra = 'aeiourstln'; for (var k=0;k<2;k++) letters.push(extra.charAt(Math.floor(Math.random()*extra.length)));
-  SP.tiles = shuffle(letters); SP.built = []; SP.peek = false;
-  var h = '<div class="small">Word ' + (SP.pos+1) + ' / ' + SP.list.length + '</div><div class="card"><div class="q">Hint: ' + esc(SP.list[SP.pos].hint) + '</div>';
-  h += '<div class="slot" id="slot">&nbsp;</div><div id="tiles" class="center"></div><div id="sfb"></div></div>';
-  h += '<div class="row"><button class="btn half" style="background:#868e96" onclick="spellUndo()">&#9003; Mitao</button><button class="btn half" style="background:#f08c00" onclick="spellPeek()">Dekho (3 sec)</button></div>';
-  h += '<button class="btn big" style="background:#2b8a3e" onclick="spellCheck()">Check karo</button>';
-  show(h); drawTiles();
+  SP.tiles = shuffle(letters); SP.built = []; SP.peek = false; SP.lock = false; SP.peeking = false;
+  render(function(){
+    var h = '<div class="small">Word ' + (SP.pos+1) + ' / ' + SP.list.length + '</div><div class="card"><div class="q">Hint: ' + esc(SP.list[SP.pos].hint) + '</div>' + sayBtn(w, 'Word suno');
+    h += '<div class="slot" id="slot"></div><div id="tiles" class="center"></div><div id="sfb"></div></div>';
+    h += '<div class="row"><button class="btn half center" style="background:#868e96" onclick="spellUndo()">&#9003; Mitao</button><button class="btn half center" style="background:#f08c00" onclick="spellPeek()">&#128064; Dekho (3 sec)</button></div>';
+    h += '<button class="btn big center" style="background:#2b8a3e" onclick="spellCheck()">Check karo &#10003;</button>';
+    return h; });
+  drawTiles();
 }
-function drawTiles(){ var h = ''; for (var i=0;i<SP.tiles.length;i++){ var used = SP.built.indexOf(i) >= 0; h += '<button class="tile' + (used?' used':'') + '" onclick="spellTap(' + i + ')">' + SP.tiles[i] + '</button>'; }
-  $('tiles').innerHTML = h; var s = ''; for (var j=0;j<SP.built.length;j++) s += SP.tiles[SP.built[j]]; $('slot').innerHTML = s || '&nbsp;'; }
-function spellTap(i){ if (SP.built.indexOf(i) >= 0) return; SP.built.push(i); drawTiles(); }
-function spellUndo(){ SP.built.pop(); drawTiles(); }
-function spellPeek(){ var w = SP.list[SP.pos].word; $('slot').innerHTML = '<span style="color:#e8590c">' + esc(w) + '</span>'; SP.peek = true; setTimeout(function(){ drawTiles(); }, 3000); }
-function spellCheck(){ var s = ''; for (var j=0;j<SP.built.length;j++) s += SP.tiles[SP.built[j]];
+function drawTiles(){ if (!$('tiles')) return; var w = SP.list[SP.pos].word.replace(/[^a-zA-Z]/g,'');
+  var h = ''; for (var i=0;i<SP.tiles.length;i++){ var used = SP.built.indexOf(i) >= 0; h += '<button class="tile' + (used?' used':'') + '" onclick="spellTap(' + i + ')">' + esc(SP.tiles[i]) + '</button>'; }
+  $('tiles').innerHTML = h;
+  var s = ''; for (var j=0; j<Math.max(w.length, SP.built.length); j++){ var ch = j < SP.built.length ? SP.tiles[SP.built[j]] : ''; s += '<span class="box' + (ch ? ' f' : '') + '">' + (ch ? esc(ch) : '&nbsp;') + '</span>'; }
+  $('slot').innerHTML = s; }
+function spellTap(i){ if (SP.lock || SP.built.indexOf(i) >= 0) return; SP.peeking = false; SP.built.push(i); drawTiles(); }
+function spellUndo(){ if (SP.lock) return; SP.built.pop(); $('sfb').innerHTML = ''; drawTiles(); }
+function spellPeek(){ if (SP.lock) return; var w = SP.list[SP.pos].word; $('slot').innerHTML = '<span style="color:#e8590c;font-size:32px;font-weight:bold;letter-spacing:3px">' + esc(w) + '</span>'; SP.peek = true; SP.peeking = true; later(function(){ if (SP.peeking){ SP.peeking = false; drawTiles(); } }, 3000); }
+function spellCheck(){ if (SP.lock) return; var s = ''; for (var j=0;j<SP.built.length;j++) s += SP.tiles[SP.built[j]];
   var w = SP.list[SP.pos].word.replace(/[^a-zA-Z]/g,'');
-  if (s.toLowerCase() === w.toLowerCase()){ addStar(SP.id, SP.peek ? 0 : 1); $('sfb').innerHTML = '<div class="fb ok">&#11088; Sahi spelling! ' + esc(SP.list[SP.pos].word) + '</div>';
-    setTimeout(function(){ SP.pos++; spellQ(); }, 1300); }
-  else { $('sfb').innerHTML = '<div class="fb no">Thoda galat. Sahi: ' + esc(SP.list[SP.pos].word) + '. Mitao aur phir banao.</div>'; } }
+  if (!s.length){ $('sfb').innerHTML = '<div class="fb no">Pehle letters tap karo.</div>'; return; }
+  if (s.toLowerCase() === w.toLowerCase()){ SP.lock = true; var n = SP.peek ? 0 : 1; SP.got += n; addStar(SP.id, n);
+    $('sfb').innerHTML = '<div class="fb ok">&#11088; Sahi spelling! ' + esc(SP.list[SP.pos].word) + (SP.peek ? ' (Dekha tha, isliye star nahi)' : '') + '</div>'; seeBottom('sfb');
+    later(function(){ SP.pos++; spellQ(); }, 1300); }
+  else { $('sfb').innerHTML = '<div class="fb no">Thoda galat. Sahi: ' + esc(SP.list[SP.pos].word) + '. Mitao aur phir banao.</div>'; seeBottom('sfb'); } }
 
 /* ---------- odd one out ---------- */
 function odd(id, i){
   var c = chapById(id); setTitle('Odd one out', c.color);
-  if (i >= c.odd.length){ show('<div class="card center"><div class="bigstar">&#127881;</div><div class="title">Saare ho gaye!</div><div class="text">Yaad rakho: odd one out mein hamesha reason likho.</div></div><button class="btn big" onclick="odd(\'' + id + '\',0)">Phir se</button>'); return; }
+  if (i >= c.odd.length){ show('<div class="card center"><div class="bigstar">&#127881;</div><div class="title">Saare ho gaye!</div><div class="text">Yaad rakho: odd one out mein hamesha reason likho.</div></div><button class="btn big center" style="background:#7048e8" onclick="odd(\'' + id + '\',0)">Phir se</button><button class="btn center" style="background:#868e96" onclick="goBack()">Wapas</button>'); return; }
   var o = c.odd[i]; odd.cur = {id:id, i:i, step:1};
-  var h = '<div class="small">' + (i+1) + ' / ' + c.odd.length + '</div><div class="card"><div class="q">Kaun alag hai? (Which is the odd one out?)</div><div class="center">';
-  for (var k=0;k<o.items.length;k++) h += '<span class="item" id="it' + k + '" onclick="oddPick(' + k + ')">' + esc(o.items[k]) + '</span>';
-  h += '</div><div id="ofb"></div><div id="rs"></div></div><div id="onx"></div>'; show(h);
+  render(function(){
+    var h = '<div class="small">' + (i+1) + ' / ' + c.odd.length + '</div><div class="card"><div class="q">Kaun alag hai? (Which is the odd one out?)</div>' + sayBtn('Which is the odd one out? ' + o.items.join(', ')) + '<div class="center">';
+    for (var k=0;k<o.items.length;k++) h += '<span class="item" id="it' + k + '" onclick="oddPick(' + k + ')">' + esc(o.items[k]) + '</span>';
+    h += '</div><div id="ofb"></div><div id="rs"></div></div><div id="onx"></div>'; return h; });
 }
 function oddPick(k){ var c = chapById(odd.cur.id), o = c.odd[odd.cur.i]; if (odd.cur.step !== 1) return;
-  if (k === o.odd){ $('it'+k).className = 'item right'; odd.cur.step = 2;
+  if (k === o.odd){ $('it'+k).className = 'item right'; odd.cur.step = 2; $('ofb').innerHTML = '';
     var rs = []; for (var r=0;r<o.reasons.length;r++) rs.push({t:o.reasons[r], ok:r===o.answer}); rs = shuffle(rs); odd.rs = rs;
-    var h = '<div class="fb ok">Sahi! Ab reason chuno: because ...</div>'; for (var j=0;j<rs.length;j++) h += '<button class="opt" id="r' + j + '" onclick="oddReason(' + j + ')">' + esc(rs[j].t) + '</button>';
-    $('rs').innerHTML = h; }
+    var h = '<div class="fb ok">Sahi! ' + esc(o.items[k]) + ' alag hai. Ab reason chuno: because ...</div>'; for (var j=0;j<rs.length;j++) h += '<button class="opt" id="r' + j + '" onclick="oddReason(' + j + ')">' + esc(rs[j].t) + '</button>';
+    $('rs').innerHTML = h; shownAt = now(); seeBottom('rs'); }
   else { $('it'+k).className = 'item wrong'; $('ofb').innerHTML = '<div class="fb no">Socho! Teeno mein kaun alag hai?</div>'; } }
-function oddReason(j){ if (odd.cur.step !== 2) return; var ok = odd.rs[j].ok;
-  for (var i=0;i<odd.rs.length;i++) if (odd.rs[i].ok) $('r'+i).className = 'opt right';
-  if (ok){ addStar(odd.cur.id, 1); odd.cur.step = 3; $('onx').innerHTML = '<div class="fb ok">&#11088; Shabash! Reason bhi sahi.</div><button class="btn big" onclick="odd(\'' + odd.cur.id + '\',' + (odd.cur.i+1) + ')">Agla &#8594;</button>'; }
-  else { $('r'+j).className = 'opt wrong'; odd.cur.step = 3; $('onx').innerHTML = '<div class="fb no">Sahi reason hara (green) wala hai. 3 baar bolo.</div><button class="btn big" onclick="odd(\'' + odd.cur.id + '\',' + (odd.cur.i+1) + ')">Agla &#8594;</button>'; } }
+function oddReason(j){ if (odd.cur.step !== 2 || tooSoon()) return; var ok = odd.rs[j].ok;
+  for (var i=0;i<odd.rs.length;i++){ if (odd.rs[i].ok) $('r'+i).className = 'opt right'; else if (i !== j) $('r'+i).className = 'opt dim'; }
+  odd.cur.step = 3;
+  var nxt = '<button class="btn big center" style="background:#7048e8" onclick="odd(\'' + odd.cur.id + '\',' + (odd.cur.i+1) + ')">Agla &#8594;</button>';
+  if (ok){ addStar(odd.cur.id, 1); $('onx').innerHTML = '<div class="fb ok">&#11088; Shabash! Reason bhi sahi.</div>' + nxt; }
+  else { $('r'+j).className = 'opt wrong'; $('onx').innerHTML = '<div class="fb no">Sahi reason hara (green) wala hai. 3 baar bolo.</div>' + nxt; }
+  seeBottom('onx'); }
 
 /* ---------- songs ---------- */
-function songs(id){ var c = chapById(id); setTitle('Gaana', c.color); var h = '';
-  for (var i=0;i<c.songs.length;i++){ var s = c.songs[i]; h += '<div class="card"><div class="small">Dhun: ' + esc(s.tune) + '</div><div class="song">'; for (var j=0;j<s.lines.length;j++) h += esc(s.lines[j]) + '<br>'; h += '</div></div>'; }
-  show(h + '<p class="small center">Papa ke saath taali bajake gaao. 3 baar.</p>'); }
+function songs(id){ var c = chapById(id); setTitle('Gaana', c.color);
+  render(function(){ var h = '';
+    for (var i=0;i<c.songs.length;i++){ var s = c.songs[i]; h += '<div class="card"><div class="small">Dhun: ' + esc(s.tune) + '</div>' + sayBtn(s.lines.join(' '), 'Words suno') + '<div class="song">'; for (var j=0;j<s.lines.length;j++) h += esc(s.lines[j]) + '<br>'; h += '</div></div>'; }
+    return h + '<p class="small center">Papa ke saath taali bajake gaao. 3 baar.</p>'; }); }
 
 /* ---------- papa mode ---------- */
-function papa(id){ var c = chapById(id); setTitle('Papa mode', c.color); papa.r = {}; papa.id = id;
-  var h = '<div class="card small">Papa: sawal bolo, Jaivesh bole. Phir "Answer" dabao aur Sahi / Galat dabao. Galat wale kal phir poochho.</div>';
-  for (var i=0;i<c.oral.length;i++){ var o = c.oral[i];
-    h += '<div class="card"><div class="q">' + (i+1) + '. ' + esc(o.q) + '</div><div class="ans" id="pa' + i + '">' + esc(o.a) + '</div>';
-    h += '<button class="mini" style="background:#1c7ed6" onclick="$(\'pa' + i + '\').style.display=\'block\'">Answer</button><button class="mini" style="background:#2b8a3e" onclick="papaMark(' + i + ',1)">Sahi</button><button class="mini" style="background:#c92a2a" onclick="papaMark(' + i + ',0)">Galat</button> <span id="pm' + i + '"></span></div>'; }
-  h += '<div class="card" id="ptot"></div>'; show(h); papaTot(); }
-function papaMark(i, ok){ papa.r[i] = ok; $('pm'+i).innerHTML = ok ? '&#9989;' : '&#10060;'; if (ok) addStar(papa.id, 1); papaTot(); }
+function papa(id){ var c = chapById(id); setTitle('Papa mode', c.color); papa.r = {}; papa.got = {}; papa.id = id;
+  render(function(){
+    var h = '<div class="card small">Papa: sawal bolo, Jaivesh bole. Phir "Answer" dabao aur Sahi / Galat dabao. Galat wale kal phir poochho.</div>';
+    for (var i=0;i<c.oral.length;i++){ var o = c.oral[i];
+      h += '<div class="card"><div class="q">' + (i+1) + '. ' + esc(o.q) + '</div>' + sayBtn(o.q, 'Sawal suno') + '<div class="ans" id="pa' + i + '">' + esc(o.a) + '</div>';
+      h += '<button class="mini" style="background:#1c7ed6" onclick="papaAns(' + i + ')">Answer</button><button class="mini" id="ps' + i + '" style="background:#2b8a3e" onclick="papaMark(' + i + ',1)">Sahi</button><button class="mini" id="pg' + i + '" style="background:#c92a2a" onclick="papaMark(' + i + ',0)">Galat</button> <span id="pm' + i + '"></span></div>'; }
+    h += '<div class="card" id="ptot"></div>'; return h; });
+  papaTot(); }
+function papaAns(i){ var el = $('pa'+i); el.style.display = el.style.display === 'block' ? 'none' : 'block'; }
+function papaMark(i, ok){ papa.r[i] = ok; $('pm'+i).innerHTML = ok ? '&#9989;' : '&#10060;'; $('ps'+i).className = 'mini' + (ok ? ' on' : ''); $('pg'+i).className = 'mini' + (ok ? '' : ' on');
+  if (ok && !papa.got[i]){ papa.got[i] = 1; addStar(papa.id, 1); } papaTot(); }
 function papaTot(){ var c = chapById(papa.id), s = 0, n = 0, wrong = []; for (var k in papa.r) if (papa.r.hasOwnProperty(k)){ n++; if (papa.r[k]) s++; else wrong.push(+k+1); }
-  $('ptot').innerHTML = '<div class="title">Score: ' + s + ' / ' + c.oral.length + '</div>' + (wrong.length ? '<div class="small">Kal phir poochho: sawal ' + wrong.join(', ') + '</div>' : '') +
+  $('ptot').innerHTML = '<div class="title">Score: ' + s + ' / ' + c.oral.length + '</div><div class="small">' + n + ' sawal ho gaye.</div>' + (wrong.length ? '<div class="small">Kal phir poochho: sawal ' + wrong.join(', ') + '</div>' : '') +
     '<div class="small">9 ya 10: super star. 7 ya 8: galat wale kal shuru mein. 6 ya kam: Seekho cards phir, phir quiz.</div>'; }
 
 showStars(); home();
+if (useHist){ try { history.replaceState({d:1}, ''); } catch(e){ useHist = false; } }
 </script></body></html>
